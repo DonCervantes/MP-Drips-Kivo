@@ -86,6 +86,9 @@ export function useEscrowFlow() {
       const txResult      = await sendTransaction(signedXdr)
 
       const contractId = txResult?.contractId || txResult?.data?.contractId || null
+      if (!contractId) {
+        throw new Error('El escrow se creó, pero no se obtuvo el Contract ID.')
+      }
       const outcome = { contractId, status: txResult?.status }
       setResult(outcome)
       return outcome
@@ -101,6 +104,7 @@ export function useEscrowFlow() {
   async function fundEscrow(contractId, amount, walletAddress) {
     setLoading(true)
     setError(null)
+    setResult(null)
     try {
       const { unsignedTransaction, status } = await fund(
         { contractId, amount: Number(amount), signer: walletAddress },
@@ -111,7 +115,7 @@ export function useEscrowFlow() {
 
       const { signedXdr } = await signTransaction(unsignedTransaction)
       const txResult      = await sendTransaction(signedXdr)
-      setResult({ funded: true, status: txResult?.status })
+      setResult({ contractId, funded: true, status: txResult?.status })
     } catch (err) {
       const msg = extractError(err, 'Error al financiar el escrow.')
       setError(msg)
