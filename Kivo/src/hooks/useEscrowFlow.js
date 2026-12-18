@@ -8,6 +8,11 @@ import {
 } from '@trustless-work/escrow/hooks'
 import { useWallet } from '../context/WalletContext'
 import { useNetwork } from '../context/NetworkContext'
+import {
+  MULTI_RELEASE,
+  SINGLE_RELEASE,
+  buildMultiReleasePayload,
+} from '../lib/multiRelease'
 
 const USDC_TESTNET = {
   symbol: 'USDC',
@@ -57,28 +62,38 @@ export function useEscrowFlow() {
         ? crypto.randomUUID()
         : `kivo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
-      const payload = {
-        signer: walletAddress,
-        engagementId,
-        title: formData.title,
-        description: formData.description,
-        amount: Number(formData.amount),
-        platformFee: Number(formData.platformFee),
-        roles: {
-          approver:        walletAddress,
-          serviceProvider: formData.serviceProvider,
-          platformAddress: KIVO_PLATFORM_ADDRESS || walletAddress,
-          releaseSigner:   walletAddress,
-          disputeResolver: formData.disputeResolver,
-          receiver:        formData.receiver || formData.serviceProvider,
-        },
-        milestones: [
-          { description: formData.milestoneDesc || formData.description },
-        ],
-        trustline: USDC,
-      }
+      const payload = formData.releaseType === MULTI_RELEASE
+        ? buildMultiReleasePayload({
+            form: formData,
+            walletAddress,
+            platformAddress: KIVO_PLATFORM_ADDRESS,
+            trustline: USDC,
+            engagementId,
+            milestones: formData.milestones ?? [],
+          })
+        : {
+            signer: walletAddress,
+            engagementId,
+            title: formData.title,
+            description: formData.description,
+            amount: Number(formData.amount),
+            platformFee: Number(formData.platformFee),
+            roles: {
+              approver:        walletAddress,
+              serviceProvider: formData.serviceProvider,
+              platformAddress: KIVO_PLATFORM_ADDRESS || walletAddress,
+              releaseSigner:   walletAddress,
+              disputeResolver: formData.disputeResolver,
+              receiver:        formData.receiver || formData.serviceProvider,
+            },
+            milestones: [
+              { description: formData.milestoneDesc || formData.description },
+            ],
+            trustline: USDC,
+          }
 
-      const { unsignedTransaction, status } = await deployEscrow(payload, 'single-release')
+      const releaseType = formData.releaseType === MULTI_RELEASE ? MULTI_RELEASE : SINGLE_RELEASE
+      const { unsignedTransaction, status } = await deployEscrow(payload, releaseType)
       if (status === 'FAILED' || !unsignedTransaction)
         throw new Error('El despliegue del escrow falló. Revisa tu API Key y conexión.')
 
@@ -98,13 +113,13 @@ export function useEscrowFlow() {
     }
   }
 
-  async function fundEscrow(contractId, amount, walletAddress) {
+  async function fundEscrow(contractId, amount, walletAddress, releaseType = SINGLE_RELEASE) {
     setLoading(true)
     setError(null)
     try {
       const { unsignedTransaction, status } = await fund(
         { contractId, amount: Number(amount), signer: walletAddress },
-        'single-release'
+        releaseType
       )
       if (status === 'FAILED' || !unsignedTransaction)
         throw new Error('No se pudo financiar el escrow.')
@@ -122,12 +137,10 @@ export function useEscrowFlow() {
   }
 
   /**
-   * Flujo single-release: el approver debe aprobar el hito
-   * ANTES de poder llamar a releaseFunds.
-   *
-   * ApproveMilestonePayload = { contractId, milestoneIndex, approver }
+   * Aprobación de hito. En single-release aprueba el hito único; en
+   * multi-release (#156) aprueba el hito indicado por milestoneIndex.
    */
-  async function approveMilestone(contractId, milestoneIndex, walletAddress) {
+  async function approveMilestone(contractId, milestoneIndex, walletAddress, releaseType = SINGLE_RELEASE) {
     setLoading(true)
     setError(null)
     try {
@@ -137,7 +150,7 @@ export function useEscrowFlow() {
           milestoneIndex: String(milestoneIndex),
           approver: walletAddress,
         },
-        'single-release'
+        releaseType
       )
       if (status === 'FAILED' || !unsignedTransaction)
         throw new Error('No se pudo aprobar el hito.')
@@ -154,14 +167,18 @@ export function useEscrowFlow() {
     }
   }
 
-  async function releaseFunds(contractId, releaseSigner) {
+  /**
+   * Liberación de fondos. En multi-release (#156) libera únicamente el hito
+   * indicado; en single-release libera el total del escrow.
+   */
+  async function releaseFunds(contractId, releaseSigner, milestoneIndex = null, releaseType = SINGLE_RELEASE) {
     setLoading(true)
     setError(null)
     try {
-      const { unsignedTransaction, status } = await release(
-        { contractId, releaseSigner },
-        'single-release'
-      )
+      const payload = releaseType === MULTI_RELEASE
+        ? { contractId, releaseSigner, milestoneIndex: String(milestoneIndex) }
+        : { contractId, releaseSigner }
+      const { unsignedTransaction, status } = await release(payload, releaseType)
       if (status === 'FAILED' || !unsignedTransaction)
         throw new Error('No se pudo liberar los fondos.')
 
