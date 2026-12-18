@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { StrKey } from '@stellar/stellar-sdk'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 import { useLanguage } from '../context/LanguageContext'
 
@@ -11,6 +12,7 @@ export function EscrowModal({ walletAddress, onClose }) {
   const { createEscrow, loading, error, result } = useEscrowFlow()
   const { t } = useLanguage()
   const e = t.escrow
+  const [validationError, setValidationError] = useState(null)
 
   const [form, setForm] = useState({
     title:           '',
@@ -24,12 +26,39 @@ export function EscrowModal({ walletAddress, onClose }) {
   })
 
   function handleChange(ev) {
+    if (validationError) setValidationError(null)
     setForm(prev => ({ ...prev, [ev.target.name]: ev.target.value }))
   }
 
   async function handleSubmit(ev) {
     ev.preventDefault()
-    await createEscrow(form, walletAddress)
+    const serviceProvider = form.serviceProvider.trim()
+    const receiver        = form.receiver.trim()
+    const disputeResolver = form.disputeResolver.trim()
+
+    if (!StrKey.isValidEd25519PublicKey(serviceProvider)) {
+      setValidationError('La dirección Stellar del proveedor de servicio no es válida.')
+      return
+    }
+    if (receiver && !StrKey.isValidEd25519PublicKey(receiver)) {
+      setValidationError('La dirección Stellar del receptor no es válida.')
+      return
+    }
+    if (!StrKey.isValidEd25519PublicKey(disputeResolver)) {
+      setValidationError('La dirección Stellar del árbitro de disputas no es válida.')
+      return
+    }
+
+    setValidationError(null)
+    await createEscrow(
+      {
+        ...form,
+        serviceProvider,
+        receiver,
+        disputeResolver,
+      },
+      walletAddress,
+    )
   }
 
   // ── Estado: éxito ────────────────────────────────────────────────────────
@@ -168,8 +197,8 @@ export function EscrowModal({ walletAddress, onClose }) {
         </div>
 
         {/* Error */}
-        {error && (
-          <div className="modal-error">{error}</div>
+        {(validationError || error) && (
+          <div className="modal-error">{validationError || error}</div>
         )}
 
         {/* Actions */}

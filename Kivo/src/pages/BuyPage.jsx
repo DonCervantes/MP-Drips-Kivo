@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { StrKey } from '@stellar/stellar-sdk'
 import { ConnectButton } from 'accesly'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -11,11 +12,11 @@ function shortenAddress(addr) {
 
 export function BuyPage() {
   const params   = new URLSearchParams(window.location.search)
-  const seller   = params.get('seller')   || ''
+  const seller   = (params.get('seller')   || '').trim()
   const amount   = params.get('amount')   || '0'
   const title    = params.get('title')    || 'Oferta'
   const desc     = params.get('desc')     || title
-  const resolver = params.get('resolver') || seller
+  const resolver = (params.get('resolver') || seller).trim()
   const langParam = params.get('lang')
 
   const { t, setLang } = useLanguage()
@@ -37,9 +38,19 @@ export function BuyPage() {
   } = useWallet()
 
   const { createEscrow, loading, error, result } = useEscrowFlow()
+  const [validationError, setValidationError] = useState(null)
 
   async function handleBuy() {
     if (!walletAddress) return
+    if (!StrKey.isValidEd25519PublicKey(seller)) {
+      setValidationError('La dirección Stellar del vendedor no es válida.')
+      return
+    }
+    if (!StrKey.isValidEd25519PublicKey(resolver)) {
+      setValidationError('La dirección Stellar del árbitro de disputas no es válida.')
+      return
+    }
+    setValidationError(null)
     await createEscrow(
       {
         title,
@@ -115,7 +126,7 @@ export function BuyPage() {
             <div className="flow-step"><span className="flow-n">3</span> {b.step3}</div>
           </div>
 
-          {error && <div className="modal-error">{error}</div>}
+          {(validationError || error) && <div className="modal-error">{validationError || error}</div>}
 
           {walletAddress ? (
             <>
