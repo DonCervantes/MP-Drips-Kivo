@@ -5,14 +5,21 @@ const IS_DEV = import.meta.env.DEV
 
 export function OnrampForm({ onSubmit, loading, error }) {
   const [amount, setAmount] = useState('')
+  const [bankAccountId, setBankAccountId] = useState('')
+  const [accountError, setAccountError] = useState('')
   const { t } = useLanguage()
   const r = t.ramp
 
   function handleSubmit(e) {
     e.preventDefault()
+    if (!bankAccountId.trim()) {
+      setAccountError(r.accountRequired)
+      return
+    }
     const n = parseFloat(amount)
     if (!n || n <= 0) return
-    onSubmit(n)
+    setAccountError('')
+    onSubmit(n, bankAccountId.trim())
   }
 
   const mxnNum = parseFloat(amount) || 0
@@ -36,6 +43,27 @@ export function OnrampForm({ onSubmit, loading, error }) {
           />
           <span className="ramp-input-badge">MXN</span>
         </div>
+      </div>
+
+      <div className="ramp-field">
+        <label className="ramp-label" htmlFor="onramp-account">{r.accountLabel}</label>
+        <input
+          id="onramp-account"
+          className="ramp-input"
+          type="text"
+          autoComplete="off"
+          placeholder={r.accountPlaceholder}
+          value={bankAccountId}
+          onChange={e => {
+            setBankAccountId(e.target.value)
+            setAccountError('')
+          }}
+          disabled={loading}
+          aria-invalid={Boolean(accountError)}
+          aria-describedby="onramp-account-hint"
+        />
+        <div id="onramp-account-hint" className="ramp-note">{r.accountHint}</div>
+        {accountError && <div className="ramp-error" role="alert">{accountError}</div>}
       </div>
 
       {IS_DEV && mxnNum > 0 && (
