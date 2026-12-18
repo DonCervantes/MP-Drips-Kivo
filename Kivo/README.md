@@ -1,5 +1,7 @@
 # Kivo — Escrow Descentralizado en Stellar
 
+> La aplicación vive en `Kivo/`, en la raíz del repositorio.
+
 > Plataforma de pagos seguros con escrow on-chain sobre la red Stellar, con conversión fiat/crypto vía Etherfuse.
 
 **Construido en StellarHack por el equipo:** Onii · Alfa · Daniel
