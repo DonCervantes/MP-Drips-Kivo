@@ -215,7 +215,7 @@ export function CreateOfferModal({ onClose }) {
               {o.fieldExpiry} <span className="form-hint"> {o.fieldExpiryHint}</span>
             </label>
             <div className="expiry-chips">
-          {(t.offer?.expiryOptions ?? []).map(opt => (
+              {(t.offer?.expiryOptions ?? []).map(opt => (
                 <button
                   key={opt.hours}
                   type="button"
