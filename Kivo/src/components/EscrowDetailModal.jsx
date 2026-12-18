@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 import { useLanguage } from '../context/LanguageContext'
+import {
+  MULTI_RELEASE,
+  SINGLE_RELEASE,
+  getMilestoneStates,
+  getMultiReleaseActions,
+  getMultiReleaseProgress,
+  isMultiReleaseEscrow,
+} from '../lib/multiRelease'
 
 const ROLES_KEYS = ['approver', 'serviceProvider', 'releaseSigner', 'disputeResolver', 'receiver', 'platformAddress']
 
@@ -61,6 +69,12 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
   const { t } = useLanguage()
   const d = t.detail
 
+  const isMulti = isMultiReleaseEscrow(escrow)
+  const releaseType = isMulti ? MULTI_RELEASE : SINGLE_RELEASE
+  const milestoneStates = getMilestoneStates(escrow)
+  const progress = getMultiReleaseProgress(escrow)
+  const multiActions = isMulti ? getMultiReleaseActions(escrow, walletAddress) : null
+
   const totalAmount    = Number(escrow?.amount ?? 0)
   const currentBalance = Number(escrow?.balance ?? 0)
   const remaining      = Math.max(0, totalAmount - currentBalance)
@@ -69,7 +83,7 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
 
   const statusKey   = getStatusKey(escrow)
   const statusEntry = d.statusLabels?.[statusKey] ?? { label: statusKey, color: 'status-active' }
-  const actions     = getActions(escrow, walletAddress)
+  const actions     = isMulti ? multiActions.actions : getActions(escrow, walletAddress)
 
   const actionLabels = {
     funded:   d.successFunded,
@@ -78,19 +92,21 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
   }
 
   async function handleFund() {
-    await fundEscrow(escrow.contractId, fundAmount, walletAddress)
+    await fundEscrow(escrow.contractId, fundAmount, walletAddress, releaseType)
     setActionDone('funded')
     onActionDone?.()
   }
 
   async function handleApprove() {
-    await approveMilestone(escrow.contractId, 0, walletAddress)
+    const milestoneIndex = isMulti ? multiActions.approveIndex : 0
+    await approveMilestone(escrow.contractId, milestoneIndex, walletAddress, releaseType)
     setActionDone('approved')
     onActionDone?.()
   }
 
   async function handleRelease() {
-    await releaseFunds(escrow.contractId, walletAddress)
+    const milestoneIndex = isMulti ? multiActions.releaseIndex : null
+    await releaseFunds(escrow.contractId, walletAddress, milestoneIndex, releaseType)
     setActionDone('released')
     onActionDone?.()
   }
@@ -155,19 +171,56 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
           </div>
         </div>
 
-        {/* ── Hitos ── */}
+        {/* ── Hitos: línea de tiempo multi-release o lista simple ── */}
         {escrow.milestones?.length > 0 && (
           <div className="detail-section">
-            <span className="detail-section-label">{d.milestonesSection}</span>
-            <div className="milestones-list">
-              {escrow.milestones.map((m, i) => (
-                <div key={i} className="milestone-item">
-                  <span className={`milestone-dot ${m.approved ? 'milestone-done' : ''}`} />
-                  <span className="milestone-desc">{m.description || `${d.milestone} ${i + 1}`}</span>
-                  {m.approved && <span className="milestone-check">✓</span>}
+            {isMulti ? (
+              <>
+                <span className="detail-section-label">{d.timelineTitle}</span>
+
+                <div className="fund-progress">
+                  <div className="fund-progress-labels">
+                    <span>{d.releasedLabel} <strong>{progress.releasedAmount} {escrow.trustline?.symbol ?? 'USDC'}</strong></span>
+                    <span>{d.totalLabel} <strong>{progress.totalAmount} {escrow.trustline?.symbol ?? 'USDC'}</strong></span>
+                  </div>
+                  <div className="fund-progress-bar">
+                    <div className="fund-progress-fill" style={{ width: `${Math.min(100, progress.percent)}%` }} />
+                  </div>
+                  <p className="fund-remaining-hint">
+                    {d.timelineProgress
+                      .replace('{released}', String(progress.releasedCount))
+                      .replace('{total}', String(progress.totalCount))}
+                  </p>
                 </div>
-              ))}
-            </div>
+
+                <div className="milestones-list milestone-timeline">
+                  {milestoneStates.map(state => (
+                    <div className={`milestone-item milestone-item--${state.status}`} key={state.index}>
+                      <span className={`milestone-dot ${state.released ? 'milestone-done' : ''}`} />
+                      <span className="milestone-n">{state.index + 1}</span>
+                      <span className="milestone-desc">{state.description}</span>
+                      <span className="milestone-amount">{state.amount} {escrow.trustline?.symbol ?? 'USDC'}</span>
+                      <span className={`milestone-status milestone-status--${state.status}`}>
+                        {d.milestoneStatus?.[state.status] ?? state.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="detail-section-label">{d.milestonesSection}</span>
+                <div className="milestones-list">
+                  {escrow.milestones.map((m, i) => (
+                    <div key={i} className="milestone-item">
+                      <span className={`milestone-dot ${m.approved ? 'milestone-done' : ''}`} />
+                      <span className="milestone-desc">{m.description || `${d.milestone} ${i + 1}`}</span>
+                      {m.approved && <span className="milestone-check">✓</span>}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -258,6 +311,13 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
                   <span className="action-step-num">2</span>
                   <span className="detail-section-label">{d.approveTitle}</span>
                 </div>
+                {isMulti && multiActions.approveIndex !== null && milestoneStates[multiActions.approveIndex] && (
+                  <p className="fund-remaining-hint">
+                    {d.approveMilestoneHint
+                      .replace('{index}', String(multiActions.approveIndex + 1))
+                      .replace('{amount}', String(milestoneStates[multiActions.approveIndex].amount))}
+                  </p>
+                )}
                 <p className="action-warn">{d.approveWarn}</p>
                 <button
                   className="btn-action-approve"
@@ -276,6 +336,13 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
                   <span className="action-step-num">3</span>
                   <span className="detail-section-label">{d.releaseTitle}</span>
                 </div>
+                {isMulti && multiActions.releaseIndex !== null && milestoneStates[multiActions.releaseIndex] && (
+                  <p className="fund-remaining-hint">
+                    {d.releaseMilestoneHint
+                      .replace('{index}', String(multiActions.releaseIndex + 1))
+                      .replace('{amount}', String(milestoneStates[multiActions.releaseIndex].amount))}
+                  </p>
+                )}
                 <p className="action-warn">{d.releaseWarn}</p>
                 <button
                   className="btn-action-release"

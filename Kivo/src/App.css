@@ -1933,3 +1933,97 @@ h2 {
   font-weight: 600;
   font-size: 0.95rem;
 }
+
+/* ── Multi-release: selector de tipo, editor de hitos y timeline (#156) ── */
+.release-type-toggle {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.5rem;
+}
+.release-type-btn {
+  flex: 1;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, #2a2f3a);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.release-type-btn--active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(212, 175, 55, 0.08);
+}
+.milestone-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.milestone-editor-n {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.milestone-editor-desc { flex: 1; }
+.milestone-editor-amount { width: 96px; flex-shrink: 0; }
+.milestone-editor-remove {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0 0.25rem;
+}
+.milestone-editor-add {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  border-radius: 10px;
+  border: 1px dashed var(--border, #2a2f3a);
+  background: transparent;
+  color: var(--teal);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.milestone-sum-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 0.5rem;
+}
+.milestone-timeline { gap: 0.5rem; }
+.milestone-timeline .milestone-item { gap: 0.6rem; }
+.milestone-n {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.milestone-amount {
+  font-size: 0.78rem;
+  color: var(--gold);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.milestone-status {
+  font-size: 0.68rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border, #2a2f3a);
+  flex-shrink: 0;
+}
+.milestone-status--released { color: var(--teal); border-color: var(--teal); }
+.milestone-status--approved { color: var(--gold); border-color: var(--gold); }
+.milestone-status--disputed { color: #ff6b6b; border-color: #ff6b6b; }
+.milestone-status--pending { color: var(--muted); }

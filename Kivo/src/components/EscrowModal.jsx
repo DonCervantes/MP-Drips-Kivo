@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 import { useLanguage } from '../context/LanguageContext'
+import {
+  MULTI_RELEASE,
+  SINGLE_RELEASE,
+  getMilestonesSum,
+  validateMilestoneRows,
+} from '../lib/multiRelease'
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -21,11 +27,54 @@ export function EscrowModal({ walletAddress, onClose }) {
     disputeResolver: '',
     amount:          '',
     platformFee:     '1',
+    releaseType:     SINGLE_RELEASE,
+    milestones:      [{ description: '', amount: '' }],
   })
 
   function handleChange(ev) {
     setForm(prev => ({ ...prev, [ev.target.name]: ev.target.value }))
   }
+
+  function setReleaseType(type) {
+    setForm(prev => ({
+      ...prev,
+      releaseType: type,
+      // Al volver a multi-release arrancamos con el total repartido en 2 hitos
+      milestones: type === MULTI_RELEASE && prev.milestones.length < 2
+        ? [
+            { description: '', amount: '' },
+            { description: '', amount: '' },
+          ]
+        : prev.milestones,
+    }))
+  }
+
+  function handleMilestoneChange(index, field, value) {
+    setForm(prev => ({
+      ...prev,
+      milestones: prev.milestones.map((row, i) => (
+        i === index ? { ...row, [field]: value } : row
+      )),
+    }))
+  }
+
+  function addMilestone() {
+    setForm(prev => ({ ...prev, milestones: [...prev.milestones, { description: '', amount: '' }] }))
+  }
+
+  function removeMilestone(index) {
+    setForm(prev => ({
+      ...prev,
+      milestones: prev.milestones.filter((_, i) => i !== index),
+    }))
+  }
+
+  const isMulti = form.releaseType === MULTI_RELEASE
+  const milestoneSum = getMilestonesSum(form.milestones)
+  const milestoneValidation = isMulti
+    ? validateMilestoneRows(form.milestones, form.amount)
+    : { ok: true, error: null, sum: milestoneSum }
+  const totalAmount = Number(form.amount)
 
   async function handleSubmit(ev) {
     ev.preventDefault()
@@ -65,7 +114,7 @@ export function EscrowModal({ walletAddress, onClose }) {
         {/* Header */}
         <div className="modal-header">
           <div>
-            <span className="modal-tag">{e.tag}</span>
+            <span className="modal-tag">{isMulti ? e.tagMulti : e.tag}</span>
             <h2 className="modal-title">{e.title}</h2>
           </div>
           <button type="button" className="modal-x" onClick={onClose} aria-label={e.close}>×</button>
@@ -77,6 +126,27 @@ export function EscrowModal({ walletAddress, onClose }) {
           <span className="modal-wallet-label">{e.clientLabel}</span>
           <code className="modal-wallet-addr">{shortenAddress(walletAddress)}</code>
         </div>
+
+        {/* Selector single-release / multi-release (#156) */}
+        <div className="release-type-toggle">
+          <button
+            type="button"
+            className={`release-type-btn ${!isMulti ? 'release-type-btn--active' : ''}`}
+            onClick={() => setReleaseType(SINGLE_RELEASE)}
+          >
+            {e.typeSingle}
+          </button>
+          <button
+            type="button"
+            className={`release-type-btn ${isMulti ? 'release-type-btn--active' : ''}`}
+            onClick={() => setReleaseType(MULTI_RELEASE)}
+          >
+            {e.typeMulti}
+          </button>
+        </div>
+        <p className="form-hint" style={{ marginBottom: '0.75rem' }}>
+          {isMulti ? e.typeMultiHint : e.typeSingleHint}
+        </p>
 
         {/* Campos del escrow */}
         <div className="form-grid">
@@ -101,14 +171,75 @@ export function EscrowModal({ walletAddress, onClose }) {
             />
           </Field>
 
-          <Field label={e.fieldMilestone} hint={e.fieldMilestoneHint}>
-            <input
-              name="milestoneDesc"
-              placeholder={e.fieldMilestonePlaceholder}
-              value={form.milestoneDesc}
-              onChange={handleChange}
-            />
-          </Field>
+          {/* Hito único (single-release) o editor de hitos (multi-release, #156) */}
+          {!isMulti && (
+            <Field label={e.fieldMilestone} hint={e.fieldMilestoneHint}>
+              <input
+                name="milestoneDesc"
+                placeholder={e.fieldMilestonePlaceholder}
+                value={form.milestoneDesc}
+                onChange={handleChange}
+              />
+            </Field>
+          )}
+
+          {isMulti && (
+            <div className="form-field">
+              <label className="form-label">
+                {e.milestonesTitle} <span className="form-required">*</span>
+              </label>
+
+              {form.milestones.map((row, index) => (
+                <div className="milestone-editor-row" key={index}>
+                  <span className="milestone-editor-n">{index + 1}</span>
+                  <input
+                    className="milestone-editor-desc"
+                    placeholder={e.milestoneDescPlaceholder}
+                    value={row.description}
+                    onChange={ev => handleMilestoneChange(index, 'description', ev.target.value)}
+                  />
+                  <input
+                    className="milestone-editor-amount"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={row.amount}
+                    onChange={ev => handleMilestoneChange(index, 'amount', ev.target.value)}
+                  />
+                  {form.milestones.length > 1 && (
+                    <button
+                      type="button"
+                      className="milestone-editor-remove"
+                      onClick={() => removeMilestone(index)}
+                      title={e.milestoneRemove}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              ))}
+
+              <button type="button" className="milestone-editor-add" onClick={addMilestone}>
+                + {e.milestoneAdd}
+              </button>
+
+              <div className="milestone-sum-row">
+                <span>{e.milestonesSumLabel}</span>
+                <span>
+                  <strong>{milestoneSum.toFixed(2)}</strong> / {Number.isFinite(totalAmount) && totalAmount > 0 ? totalAmount.toFixed(2) : '—'} USDC
+                </span>
+              </div>
+
+              {!milestoneValidation.ok && (
+                <p className="modal-error" style={{ marginTop: '0.5rem' }}>
+                  {milestoneValidation.error === 'sum-mismatch'
+                    ? e.milestonesSumError
+                    : e.milestonesInvalidError}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="form-two-col">
             <Field label={e.fieldAmount} required>
@@ -177,7 +308,7 @@ export function EscrowModal({ walletAddress, onClose }) {
           <button type="button" className="btn-modal-ghost" onClick={onClose} disabled={loading}>
             {e.cancel}
           </button>
-          <button type="submit" className="btn-modal-primary" disabled={loading}>
+          <button type="submit" className="btn-modal-primary" disabled={loading || !milestoneValidation.ok}>
             {loading ? (
               <><span className="spinner" /> {e.processing}</>
             ) : (
