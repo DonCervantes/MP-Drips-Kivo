@@ -2,6 +2,13 @@ import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
+import {
+  buildDeepBuyUrl,
+  buildShortOfferUrl,
+  buildWhatsAppMessage,
+  buildWhatsAppUrl,
+  encodeOfferLink,
+} from '../lib/offerLink'
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -21,24 +28,42 @@ export function CreateOfferModal({ onClose }) {
   })
 
   const [offerUrl, setOfferUrl] = useState(null)
+  const [offerToken, setOfferToken] = useState(null)
+  const [shareMessage, setShareMessage] = useState('')
   const [copied,   setCopied]   = useState(false)
 
   function handleChange(ev) {
     setForm(prev => ({ ...prev, [ev.target.name]: ev.target.value }))
   }
 
-  function handleGenerate(ev) {
+  async function handleGenerate(ev) {
     ev.preventDefault()
     const base = import.meta.env.VITE_APP_URL || window.location.origin
-    const url = new URL('/buy', base)
-    url.searchParams.set('seller', walletAddress)
-    url.searchParams.set('amount', form.amount)
-    url.searchParams.set('title',  form.title)
-    url.searchParams.set('lang',   lang)
-    if (form.desc)     url.searchParams.set('desc',     form.desc)
-    if (form.resolver) url.searchParams.set('resolver', form.resolver)
-    setOfferUrl(url.toString())
-    setCopied(false)
+
+    const offer = {
+      seller:   walletAddress,
+      amount:   Number(form.amount),
+      title:    form.title,
+      desc:     form.desc,
+      resolver: form.resolver,
+      lang,
+    }
+
+    try {
+      // Link corto firmado (#155): /o/<payload>.<hmac>
+      const token = await encodeOfferLink(offer)
+      const shortUrl = buildShortOfferUrl(token, base)
+      setOfferToken(token)
+      setOfferUrl(shortUrl)
+      setShareMessage(buildWhatsAppMessage(offer, shortUrl, o.whatsappMsg))
+      setCopied(false)
+    } catch {
+      // Fallback: link largo clásico si el navegador no puede firmar
+      setOfferToken(null)
+      setOfferUrl(buildDeepBuyUrl({ ...offer, inspectionDays: undefined }, base))
+      setShareMessage('')
+      setCopied(false)
+    }
   }
 
   async function handleCopy() {
@@ -95,6 +120,28 @@ export function CreateOfferModal({ onClose }) {
                 {copied ? o.copied : o.copyLink}
               </button>
             </div>
+
+            {/* ── Compartir por WhatsApp con texto prellenado (#155) ── */}
+            {offerToken && (
+              <>
+                <div className="contract-id-box" style={{ width: '100%' }}>
+                  <span className="contract-label">{o.shortLinkLabel}</span>
+                  <code className="contract-value" style={{ fontSize: '0.63rem', wordBreak: 'break-all' }}>
+                    {offerUrl}
+                  </code>
+                </div>
+                <a
+                  className="btn-modal-primary"
+                  href={buildWhatsAppUrl(shareMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ width: '100%', textDecoration: 'none', textAlign: 'center' }}
+                >
+                  {o.whatsappBtn}
+                </a>
+                <p className="fund-remaining-hint" style={{ textAlign: 'center' }}>{o.whatsappNote}</p>
+              </>
+            )}
           </div>
         </div>
       </ModalOverlay>
