@@ -1,0 +1,25 @@
+{
+  "name": "Kivo · Trust Rails",
+  "short_name": "Kivo",
+  "description": "Escrow programático sobre Stellar para el comercio mexicano.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0b1a",
+  "theme_color": "#d4a647",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

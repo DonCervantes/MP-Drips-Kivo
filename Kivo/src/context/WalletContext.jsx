@@ -56,6 +56,19 @@ export function WalletProvider({ children }) {
     }
   }, [])
 
+  /* ── Freighter: reconectar sesión previa (deep link / PWA) ── */
+  const restoreFreighter = useCallback(async () => {
+    try {
+      const { isConnected } = await freighterIsConnected()
+      if (!isConnected) return null
+      const { address } = await freighterGetAddress()
+      if (address) setFreighterAddr(address)
+      return address ?? null
+    } catch {
+      return null
+    }
+  }, [])
+
   /* ── Freighter: desconectar ── */
   const disconnectFreighter = useCallback(() => {
     setFreighterAddr(null)
@@ -89,6 +102,7 @@ export function WalletProvider({ children }) {
       freighterError,
       connectFreighter,
       disconnectFreighter,
+      restoreFreighter,
       // Accesly passthrough
       connectAccesly,
       acceslyLoading,

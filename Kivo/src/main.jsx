@@ -8,9 +8,14 @@ import { LanguageProvider } from './context/LanguageContext'
 import './index.css'
 import App from './App.jsx'
 import { BuyPage } from './pages/BuyPage.jsx'
+import { ReceiptPage } from './pages/ReceiptPage.jsx'
 
-// Si la URL contiene el parámetro "seller", renderizamos la página de compra
-const isBuyPage = new URLSearchParams(window.location.search).has('seller')
+// Routing por query params (sin router):
+//   ?seller=...  → página de compra de una oferta (QR / deep link)
+//   ?r=...       → recibo compartible público
+const params = new URLSearchParams(window.location.search)
+const isBuyPage = params.has('seller')
+const isReceipt = params.has('r')
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -24,7 +29,7 @@ createRoot(document.getElementById('root')).render(
           {/* WalletProvider debe estar dentro de AcceslyProvider para usar useAccesly */}
           <WalletProvider>
             <LanguageProvider>
-              {isBuyPage ? <BuyPage /> : <App />}
+              {isBuyPage ? <BuyPage /> : isReceipt ? <ReceiptPage /> : <App />}
             </LanguageProvider>
           </WalletProvider>
         </AcceslyProvider>
@@ -32,3 +37,12 @@ createRoot(document.getElementById('root')).render(
     </NetworkProvider>
   </StrictMode>,
 )
+
+// PWA: registro del service worker solo en build de producción
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // registro fallido: la app sigue funcionando como web normal
+    })
+  })
+}

@@ -22,6 +22,8 @@ export function CreateOfferModal({ onClose }) {
 
   const [offerUrl, setOfferUrl] = useState(null)
   const [copied,   setCopied]   = useState(false)
+  const [expiryHours, setExpiryHours] = useState(24)
+  const [offerExpiresAt, setOfferExpiresAt] = useState(null)
 
   function handleChange(ev) {
     setForm(prev => ({ ...prev, [ev.target.name]: ev.target.value }))
@@ -30,11 +32,18 @@ export function CreateOfferModal({ onClose }) {
   function handleGenerate(ev) {
     ev.preventDefault()
     const base = import.meta.env.VITE_APP_URL || window.location.origin
-    const url = new URL('/buy', base)
+    const url = new URL('/', base)
     url.searchParams.set('seller', walletAddress)
     url.searchParams.set('amount', form.amount)
     url.searchParams.set('title',  form.title)
     url.searchParams.set('lang',   lang)
+    if (expiryHours > 0) {
+      // epoch en segundos en que la oferta deja de ser comprable
+      url.searchParams.set('exp', String(Math.floor(Date.now() / 1000) + expiryHours * 3600))
+      setOfferExpiresAt(new Date(Date.now() + expiryHours * 3600 * 1000))
+    } else {
+      setOfferExpiresAt(null)
+    }
     if (form.desc)     url.searchParams.set('desc',     form.desc)
     if (form.resolver) url.searchParams.set('resolver', form.resolver)
     setOfferUrl(url.toString())
@@ -78,6 +87,14 @@ export function CreateOfferModal({ onClose }) {
                 <span className="buy-detail-label">{o.qrSeller}</span>
                 <code className="modal-wallet-addr">{shortenAddress(walletAddress)}</code>
               </div>
+              {expiryHours > 0 && offerExpiresAt && (
+                <div className="buy-detail-row">
+                  <span className="buy-detail-label">{o.qrExpiry}</span>
+                  <span style={{ color: 'var(--text)' }}>
+                    {offerExpiresAt.toLocaleString(lang === 'en' ? 'en-US' : lang === 'pt' ? 'pt-BR' : 'es-MX')}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="contract-id-box" style={{ width: '100%' }}>
@@ -88,7 +105,7 @@ export function CreateOfferModal({ onClose }) {
             </div>
 
             <div className="modal-actions" style={{ width: '100%' }}>
-              <button className="btn-modal-ghost" onClick={() => setOfferUrl(null)} style={{ flex: 1 }}>
+              <button className="btn-modal-ghost" onClick={() => { setOfferUrl(null); setOfferExpiresAt(null) }} style={{ flex: 1 }}>
                 {o.newOffer}
               </button>
               <button className="btn-modal-primary" onClick={handleCopy} style={{ flex: 1 }}>
@@ -190,6 +207,25 @@ export function CreateOfferModal({ onClose }) {
               value={form.resolver}
               onChange={handleChange}
             />
+          </div>
+
+          {/* Expiración de la oferta */}
+          <div className="form-field">
+            <label className="form-label">
+              {o.fieldExpiry} <span className="form-hint"> {o.fieldExpiryHint}</span>
+            </label>
+            <div className="expiry-chips">
+          {(t.offer?.expiryOptions ?? []).map(opt => (
+                <button
+                  key={opt.hours}
+                  type="button"
+                  className={`template-chip${expiryHours === opt.hours ? ' template-chip--active' : ''}`}
+                  onClick={() => setExpiryHours(opt.hours)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

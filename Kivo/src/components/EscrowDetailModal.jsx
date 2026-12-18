@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 import { useLanguage } from '../context/LanguageContext'
+import { ReceiptModal } from './ReceiptModal'
 
 const ROLES_KEYS = ['approver', 'serviceProvider', 'releaseSigner', 'disputeResolver', 'receiver', 'platformAddress']
 
@@ -66,6 +67,7 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
   const remaining      = Math.max(0, totalAmount - currentBalance)
   const [fundAmount, setFundAmount] = useState(String(remaining || totalAmount || ''))
   const [actionDone, setActionDone] = useState(null)
+  const [showReceipt, setShowReceipt] = useState(false)
 
   const statusKey   = getStatusKey(escrow)
   const statusEntry = d.statusLabels?.[statusKey] ?? { label: statusKey, color: 'status-active' }
@@ -188,6 +190,19 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
           </div>
         )}
 
+        {/* ── Recibo compartible ── */}
+        {(statusKey === 'released' || statusKey === 'resolved') && (
+          <div className="detail-section">
+            <button
+              className="btn-modal-ghost"
+              style={{ width: '100%' }}
+              onClick={() => setShowReceipt(true)}
+            >
+              {t.receipt?.shareBtn}
+            </button>
+          </div>
+        )}
+
         {/* ── Acciones ── */}
         {actions.length > 0 && !actionDone && (
           <div className="detail-actions">
@@ -302,6 +317,10 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
         {error && <div className="modal-error">{error}</div>}
 
       </div>
+
+      {showReceipt && (
+        <ReceiptModal escrow={escrow} onClose={() => setShowReceipt(false)} />
+      )}
     </div>
   )
 }

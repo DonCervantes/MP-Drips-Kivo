@@ -1,12 +1,38 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ConnectButton } from 'accesly'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
+import { useSellerReputation } from '../hooks/useSellerReputation'
+import { ReceiptModal } from '../components/ReceiptModal'
 
 function shortenAddress(addr) {
   if (!addr) return ''
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`
+}
+
+/** Cuenta atrás legible hasta un epoch (segundos); null si no hay exp */
+function useCountdown(expEpoch) {
+  const [remaining, setRemaining] = useState(() => remainingSeconds(expEpoch))
+  useEffect(() => {
+    if (!expEpoch) return
+    const id = setInterval(() => setRemaining(remainingSeconds(expEpoch)), 1000)
+    return () => clearInterval(id)
+  }, [expEpoch])
+  return remaining
+}
+
+function remainingSeconds(expEpoch) {
+  if (!expEpoch) return null
+  const diff = Math.floor(expEpoch - Date.now() / 1000)
+  return diff > 0 ? diff : 0
+}
+
+function formatCountdown(seconds) {
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = seconds % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
 export function BuyPage() {
@@ -17,6 +43,7 @@ export function BuyPage() {
   const desc     = params.get('desc')     || title
   const resolver = params.get('resolver') || seller
   const langParam = params.get('lang')
+  const expParam  = Number(params.get('exp')) || 0
 
   const { t, setLang } = useLanguage()
   const b = t.buy
@@ -34,13 +61,26 @@ export function BuyPage() {
     freighterLoading,
     freighterAddr,
     disconnectFreighter,
+    restoreFreighter,
   } = useWallet()
 
   const { createEscrow, loading, error, result } = useEscrowFlow()
+  const countdown = useCountdown(expParam)
+  const expired = expParam > 0 && countdown === 0
+  const [showReceipt, setShowReceipt] = useState(false)
+  const [receiptForBuy, setReceiptEscrow] = useState(null)
+
+  // Reputación pública del vendedor, visible para el comprador
+  const { reputation: sellerReputation, loading: reputationLoading } = useSellerReputation(seller)
+
+  // Retoma una sesión previa de Freighter (deep link desde QR / PWA)
+  useEffect(() => {
+    restoreFreighter()
+  }, [restoreFreighter])
 
   async function handleBuy() {
     if (!walletAddress) return
-    await createEscrow(
+    const outcome = await createEscrow(
       {
         title,
         description:     desc,
@@ -53,10 +93,27 @@ export function BuyPage() {
       },
       walletAddress,
     )
+    setReceiptEscrow({
+      contractId: outcome?.contractId ?? '',
+      title,
+      description: desc,
+      amount,
+      roles: { serviceProvider: seller, approver: walletAddress },
+      createdAt: { _seconds: Math.floor(Date.now() / 1000) },
+      flags: {},
+    })
   }
 
   /* ── Éxito ── */
   if (result?.contractId !== undefined) {
+    const receiptEscrow = receiptForBuy ?? {
+      contractId: result.contractId ?? '',
+      title,
+      description: desc,
+      amount,
+      roles: { serviceProvider: seller, approver: walletAddress },
+    }
+
     return (
       <div className="app">
         <BuyNav freighterAddr={freighterAddr} freighterLoading={freighterLoading} connectFreighter={connectFreighter} disconnectFreighter={disconnectFreighter} />
@@ -76,8 +133,18 @@ export function BuyPage() {
               <div className="flow-step"><span className="flow-n">2</span> {b.successStep2} {amount} USDC</div>
               <div className="flow-step"><span className="flow-n">3</span> {b.successStep3}</div>
             </div>
+            <button
+              className="btn-modal-ghost"
+              style={{ marginTop: '1.25rem', width: '100%' }}
+              onClick={() => setShowReceipt(true)}
+            >
+              {t.receipt?.shareBtn}
+            </button>
           </div>
         </div>
+        {showReceipt && receiptEscrow && (
+          <ReceiptModal escrow={receiptEscrow} onClose={() => setShowReceipt(false)} />
+        )}
       </div>
     )
   }
@@ -107,7 +174,28 @@ export function BuyPage() {
               <span className="buy-detail-label">{t.offer?.qrSeller || 'Vendedor'}</span>
               <code className="modal-wallet-addr">{shortenAddress(seller)}</code>
             </div>
+            {expParam > 0 && (
+              <div className="buy-detail-row">
+                <span className="buy-detail-label">{b.expiresLabel}</span>
+                {expired
+                  ? <span className="expiry-expired">{b.expired}</span>
+                  : <span className="expiry-countdown">⏳ {formatCountdown(countdown)}</span>}
+              </div>
+            )}
+            {!reputationLoading && sellerReputation && sellerReputation.total > 0 && (
+              <div className="buy-detail-row">
+                <span className="buy-detail-label">{b.sellerReputation}</span>
+                <span className="seller-rep-inline">
+                  {'★'.repeat(Math.round(sellerReputation.stars))}{'☆'.repeat(5 - Math.round(sellerReputation.stars))}
+                  <span className="seller-rep-count">({sellerReputation.completed}/{sellerReputation.total})</span>
+                </span>
+              </div>
+            )}
           </div>
+
+          {expired && (
+            <div className="modal-error" style={{ marginBottom: '1rem' }}>{b.expiredNote}</div>
+          )}
 
           <div className="buy-flow-info">
             <div className="flow-step"><span className="flow-n">1</span> {b.step1}</div>
@@ -127,11 +215,13 @@ export function BuyPage() {
               <button
                 className="btn-primary buy-btn"
                 onClick={handleBuy}
-                disabled={loading}
+                disabled={loading || expired}
               >
-                {loading
-                  ? <><span className="spinner" /> {b.buying}</>
-                  : `${b.buyBtn} ${amount} USDC`
+                {expired
+                  ? b.expired
+                  : loading
+                    ? <><span className="spinner" /> {b.buying}</>
+                    : `${b.buyBtn} ${amount} USDC`
                 }
               </button>
             </>

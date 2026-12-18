@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ConnectButton } from 'accesly'
 import { useWallet } from './context/WalletContext'
 import { useLanguage } from './context/LanguageContext'
@@ -7,6 +7,9 @@ import { EscrowModal }       from './components/EscrowModal'
 import { EscrowDrawer }      from './components/EscrowDrawer'
 import { RampPage }          from './components/Ramp/RampPage'
 import { CreateOfferModal }  from './components/CreateOfferModal'
+import { SellerPanel }       from './components/SellerPanel'
+import { NotificationsPanel } from './components/NotificationsPanel'
+import { useUnreadBadge } from './hooks/useNotifications'
 import './App.css'
 
 function shortenAddress(addr) {
@@ -30,6 +33,7 @@ export default function App() {
     freighterError,
     connectFreighter,
     disconnectFreighter,
+    restoreFreighter,
   } = useWallet()
 
   const { lang, setLang, t } = useLanguage()
@@ -39,8 +43,26 @@ export default function App() {
   const [showDrawer, setShowDrawer] = useState(false)
   const [showRamp,   setShowRamp]   = useState(false)
   const [showOffer,  setShowOffer]  = useState(false)
+  const [showSeller, setShowSeller] = useState(false)
+  const [showNotif,  setShowNotif]  = useState(false)
 
   const anyError = acceslyError || freighterError
+
+  const unreadCount = useUnreadBadge(walletAddress)
+
+  // Restaura una sesión previa de Freighter (deep link / PWA reopen)
+  useEffect(() => {
+    restoreFreighter()
+  }, [restoreFreighter])
+
+  // Registra el deep link web+kivo: web+kivo:<seller> abre una oferta de compra
+  useEffect(() => {
+    try {
+      navigator.registerProtocolHandler?.('web+kivo', '/?seller=%s')
+    } catch {
+      // el navegador puede rechazarlo (contexto no seguro o permiso denegado)
+    }
+  }, [])
 
   return (
     <div className="app">
@@ -91,7 +113,31 @@ export default function App() {
               <button className="btn-my-escrows" onClick={() => setShowDrawer(true)}>
                 {t.nav.myEscrows}
               </button>
+              <button className="btn-my-escrows" onClick={() => setShowSeller(true)}>
+                {t.nav.sellerPanel}
+              </button>
             </>
+          )}
+
+          {/* ── Notificaciones in-app ── */}
+          {walletAddress && (
+            <div className="notif-anchor">
+              <button
+                className="btn-notif-bell"
+                onClick={() => setShowNotif(v => !v)}
+                title={t.nav.notifications}
+                aria-label={t.nav.notifications}
+              >
+                <BellIcon />
+                {unreadCount > 0 && <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+              </button>
+              {showNotif && (
+                <NotificationsPanel
+                  walletAddress={walletAddress}
+                  onClose={() => setShowNotif(false)}
+                />
+              )}
+            </div>
           )}
 
           {/* ── Freighter wallet ── */}
@@ -294,6 +340,14 @@ export default function App() {
         />
       )}
 
+      {/* ── PANEL DE VENDEDOR ── */}
+      {showSeller && (
+        <SellerPanel
+          walletAddress={walletAddress}
+          onClose={() => setShowSeller(false)}
+        />
+      )}
+
       {/* ── ESCROW DRAWER ── */}
       {showDrawer && (
         <EscrowDrawer
@@ -303,5 +357,16 @@ export default function App() {
       )}
 
     </div>
+  )
+}
+
+/* ── Campana de notificaciones ── */
+function BellIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
   )
 }

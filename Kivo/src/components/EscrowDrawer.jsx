@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMyEscrows } from '../hooks/useMyEscrows'
+import { downloadEscrowsCsv } from '../utils/escrowStats'
 import { EscrowDetailModal } from './EscrowDetailModal'
 import { useLanguage } from '../context/LanguageContext'
 
@@ -72,6 +73,14 @@ export function EscrowDrawer({ walletAddress, onClose }) {
             <h2 className="drawer-title">{d.title}</h2>
           </div>
           <div className="drawer-header-right">
+            <button
+              className="drawer-refresh"
+              onClick={() => downloadEscrowsCsv(escrows, walletAddress)}
+              disabled={loading || escrows.length === 0}
+              title={t.csv?.exportAll || 'Exportar CSV'}
+            >
+              <CsvIcon />
+            </button>
             <button
               className="drawer-refresh"
               onClick={() => fetchEscrows(walletAddress)}
@@ -228,6 +237,17 @@ function CopyIcon() {
       stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="9" width="13" height="13" rx="2" />
       <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  )
+}
+
+function CsvIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <path d="M8 13h8M8 17h8" />
     </svg>
   )
 }
