@@ -13,6 +13,7 @@ import {
   createOrder,
   getOrder,
   simulateFiatReceived,
+  isEtherfuseSandbox,
   USDC_STELLAR_ID,
   KIVO_CUSTOMER_ID,
 } from '../services/etherfuse'
@@ -22,7 +23,6 @@ const POLLING_INTERVAL_MS = 3_000
 const QUOTE_TTL_MS = 120_000
 const ORDER_STALE_MS = 10 * 60 * 1_000   // 10 min → descartar orden atascada
 const HORIZON_TESTNET = 'https://horizon-testnet.stellar.org'
-const IS_DEV = import.meta.env.DEV
 const LS_KEY = 'kivo_ramp_active_order'
 
 // USDC en Stellar testnet (mismo que USDC_STELLAR_ID)
@@ -256,7 +256,7 @@ export function useRamp() {
       // Persistir para sobrevivir cierres de modal
       localStorage.setItem(LS_KEY, JSON.stringify({ orderId: o.orderId, quote: q, savedAt: Date.now() }))
 
-      if (IS_DEV) {
+      if (isEtherfuseSandbox()) {
         await simulateFiatReceived(o.orderId)
         setStatus('processing')
       }
@@ -335,7 +335,7 @@ export function useRamp() {
         }
 
         // En dev: la quema quedó confirmada en Stellar → completar de inmediato
-        if (IS_DEV) {
+        if (isEtherfuseSandbox()) {
           localStorage.removeItem(LS_KEY)
           setStatus('completed')
           return

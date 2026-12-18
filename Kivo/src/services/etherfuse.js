@@ -7,9 +7,16 @@
  *  - walletId    : 5ca25f69-0fc3-4099-8d44-4575b27d15a9  (plataforma Kivo)
  *  - USDC id     : USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
  */
+import {
+  isEtherfuseSandbox as isSandboxEnvironment,
+  resolveEtherfuseBaseUrl,
+} from '../utils/etherfuseConfig'
 
 const API_KEY  = import.meta.env.VITE_ETHERFUSE_API_KEY
-const BASE_URL = import.meta.env.VITE_ETHERFUSE_BASE_URL || 'https://api.sand.etherfuse.com'
+const BASE_URL = resolveEtherfuseBaseUrl(
+  import.meta.env.VITE_ETHERFUSE_ENV,
+  import.meta.env.VITE_ETHERFUSE_BASE_URL,
+)
 
 export const USDC_STELLAR_ID =
   'USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
@@ -19,6 +26,15 @@ export const KIVO_WALLET_ID = '5ca25f69-0fc3-4099-8d44-4575b27d15a9'
 
 /** UUID de la organización Kivo en Etherfuse sandbox */
 export const KIVO_CUSTOMER_ID = 'e6d34608-26b5-4246-89d4-658a227b16ae'
+
+export function isEtherfuseSandbox() {
+  const hostname =
+    typeof window === 'undefined' ? '' : window.location.hostname
+  return isSandboxEnvironment(
+    import.meta.env.VITE_ETHERFUSE_ENV,
+    hostname,
+  )
+}
 
 /** @returns {Promise<any>} */
 async function request(path, options = {}) {
@@ -156,6 +172,9 @@ export function getOrder(orderId) {
  * Debe llamarse después de crear una orden de onramp en estado 'created'.
  */
 export function simulateFiatReceived(orderId) {
+  if (!isEtherfuseSandbox()) {
+    throw new Error('Fiat simulation is only available in local sandbox.')
+  }
   return request('/ramp/order/fiat_received', {
     method: 'POST',
     body: JSON.stringify({ orderId }),

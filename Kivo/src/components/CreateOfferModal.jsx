@@ -1,7 +1,13 @@
 import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
+import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
+import {
+  OFFER_TTL_SECONDS,
+  serializeOffer,
+  verifySignedOffer,
+} from '../utils/signedOffer'
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -9,7 +15,7 @@ function shortenAddress(addr) {
 }
 
 export function CreateOfferModal({ onClose }) {
-  const { walletAddress } = useWallet()
+  const { walletAddress, signOfferMessage } = useWallet()
   const { t, lang } = useLanguage()
   const o = t.offer
 
@@ -22,23 +28,68 @@ export function CreateOfferModal({ onClose }) {
 
   const [offerUrl, setOfferUrl] = useState(null)
   const [copied,   setCopied]   = useState(false)
+  const [signing, setSigning] = useState(false)
+  const [error, setError] = useState('')
 
   function handleChange(ev) {
     setForm(prev => ({ ...prev, [ev.target.name]: ev.target.value }))
   }
 
-  function handleGenerate(ev) {
+  async function handleGenerate(ev) {
     ev.preventDefault()
-    const base = import.meta.env.VITE_APP_URL || window.location.origin
-    const url = new URL('/buy', base)
-    url.searchParams.set('seller', walletAddress)
-    url.searchParams.set('amount', form.amount)
-    url.searchParams.set('title',  form.title)
-    url.searchParams.set('lang',   lang)
-    if (form.desc)     url.searchParams.set('desc',     form.desc)
-    if (form.resolver) url.searchParams.set('resolver', form.resolver)
-    setOfferUrl(url.toString())
-    setCopied(false)
+    setSigning(true)
+    setError('')
+    try {
+      const amount = Number(form.amount)
+      const resolver = form.resolver.trim() || walletAddress
+      if (
+        !/^\d+(?:\.\d{1,2})?$/.test(form.amount.trim()) ||
+        !Number.isFinite(amount) ||
+        amount <= 0 ||
+        !Number.isSafeInteger(Number(form.amount.replace('.', ''))) ||
+        !StrKey.isValidEd25519PublicKey(walletAddress) ||
+        !StrKey.isValidEd25519PublicKey(resolver) ||
+        !form.title.trim() ||
+        form.title.trim().length > 120 ||
+        form.desc.trim().length > 1000
+      ) {
+        throw new Error(o.invalidAmount)
+      }
+
+      const offer = {
+        seller: walletAddress,
+        amount: amount.toFixed(2),
+        fee: '1',
+        resolver,
+        expiresAt: Math.floor(Date.now() / 1000) + OFFER_TTL_SECONDS,
+        nonce: crypto.randomUUID(),
+      }
+      const payload = serializeOffer(offer)
+      const signature = await signOfferMessage(payload, walletAddress)
+      await verifySignedOffer(
+        payload,
+        signature,
+        {
+          isValidPublicKey: StrKey.isValidEd25519PublicKey,
+          verifySignature: (seller, hash, bytes) =>
+            Keypair.fromPublicKey(seller).verify(hash, bytes),
+        },
+      )
+
+      const base = import.meta.env.VITE_APP_URL || window.location.origin
+      const url = new URL('/buy', base)
+      url.searchParams.set('offer', payload)
+      url.searchParams.set('signature', signature)
+      url.searchParams.set('title', form.title.trim())
+      url.searchParams.set('lang', lang)
+      if (form.desc.trim()) url.searchParams.set('desc', form.desc.trim())
+      setOfferUrl(url.toString())
+      setCopied(false)
+    } catch (err) {
+      setError(err?.message || o.signError)
+    } finally {
+      setSigning(false)
+    }
   }
 
   async function handleCopy() {
@@ -199,12 +250,14 @@ export function CreateOfferModal({ onClose }) {
           <div className="flow-step"><span className="flow-n">3</span> {o.step3}</div>
         </div>
 
+        {error && <div className="modal-error">{error}</div>}
+
         <div className="modal-actions">
           <button type="button" className="btn-modal-ghost" onClick={onClose}>
             {o.cancel}
           </button>
-          <button type="submit" className="btn-modal-primary">
-            {o.generate}
+          <button type="submit" className="btn-modal-primary" disabled={signing}>
+            {signing ? o.signing : o.generate}
           </button>
         </div>
       </form>

@@ -1,25 +1,41 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ConnectButton } from 'accesly'
+import { Keypair, StrKey } from '@stellar/stellar-sdk'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
+import { verifySignedOffer } from '../utils/signedOffer'
 
 function shortenAddress(addr) {
   if (!addr) return ''
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`
 }
 
+function verifyOffer(payload, signature) {
+  return verifySignedOffer(
+    payload,
+    signature,
+    {
+      isValidPublicKey: StrKey.isValidEd25519PublicKey,
+      verifySignature: (seller, hash, bytes) =>
+        Keypair.fromPublicKey(seller).verify(hash, bytes),
+    },
+  )
+}
+
 export function BuyPage() {
   const params   = new URLSearchParams(window.location.search)
-  const seller   = params.get('seller')   || ''
-  const amount   = params.get('amount')   || '0'
+  const payload  = params.get('offer') || ''
+  const signature = params.get('signature') || ''
   const title    = params.get('title')    || 'Oferta'
   const desc     = params.get('desc')     || title
-  const resolver = params.get('resolver') || seller
   const langParam = params.get('lang')
 
   const { t, setLang } = useLanguage()
   const b = t.buy
+  const [offer, setOffer] = useState(null)
+  const [offerStatus, setOfferStatus] = useState('verifying')
+  const [offerError, setOfferError] = useState('')
 
   // Aplica el idioma del vendedor al abrir la página
   useEffect(() => {
@@ -27,6 +43,22 @@ export function BuyPage() {
       setLang(langParam)
     }
   }, [langParam, setLang])
+
+  useEffect(() => {
+    let active = true
+    verifyOffer(payload, signature)
+      .then(verifiedOffer => {
+        if (!active) return
+        setOffer(verifiedOffer)
+        setOfferStatus('valid')
+      })
+      .catch(() => {
+        if (!active) return
+        setOfferStatus('invalid')
+      })
+
+    return () => { active = false }
+  }, [payload, signature])
 
   const {
     walletAddress,
@@ -39,21 +71,33 @@ export function BuyPage() {
   const { createEscrow, loading, error, result } = useEscrowFlow()
 
   async function handleBuy() {
-    if (!walletAddress) return
+    if (!walletAddress || !offer || offerError) return
+
+    let verifiedOffer
+    try {
+      verifiedOffer = await verifyOffer(payload, signature)
+    } catch {
+      setOfferError(b.offerInvalid)
+      return
+    }
+
     await createEscrow(
       {
         title,
         description:     desc,
         milestoneDesc:   desc,
-        serviceProvider: seller,
-        receiver:        seller,
-        disputeResolver: resolver,
-        amount,
-        platformFee:     '1',
+        serviceProvider: verifiedOffer.seller,
+        receiver:        verifiedOffer.seller,
+        disputeResolver: verifiedOffer.resolver,
+        amount:          verifiedOffer.amount,
+        platformFee:     verifiedOffer.fee,
       },
       walletAddress,
+      () => verifyOffer(payload, signature),
     )
   }
+
+  const amount = offer?.amount || ''
 
   /* ── Éxito ── */
   if (result?.contractId !== undefined) {
@@ -94,57 +138,78 @@ export function BuyPage() {
 
       <div className="buy-container">
         <div className="buy-card">
-          <span className="modal-tag">{b.tag}</span>
-          <h2 className="buy-title">{title}</h2>
-          {desc !== title && <p className="buy-desc">{desc}</p>}
-
-          <div className="buy-details">
-            <div className="buy-detail-row">
-              <span className="buy-detail-label">USDC</span>
-              <span className="buy-amount">{amount} USDC</span>
-            </div>
-            <div className="buy-detail-row">
-              <span className="buy-detail-label">{t.offer?.qrSeller || 'Vendedor'}</span>
-              <code className="modal-wallet-addr">{shortenAddress(seller)}</code>
-            </div>
-          </div>
-
-          <div className="buy-flow-info">
-            <div className="flow-step"><span className="flow-n">1</span> {b.step1}</div>
-            <div className="flow-step"><span className="flow-n">2</span> {b.step2}</div>
-            <div className="flow-step"><span className="flow-n">3</span> {b.step3}</div>
-          </div>
-
-          {error && <div className="modal-error">{error}</div>}
-
-          {walletAddress ? (
+          {offerStatus === 'verifying' ? (
+            <p>{b.offerVerifying}</p>
+          ) : offerStatus === 'invalid' || !offer ? (
             <>
-              <div className="modal-wallet-row" style={{ marginBottom: '1rem' }}>
-                <span className="status-dot" />
-                <span className="modal-wallet-label">{b.yourWallet}</span>
-                <code className="modal-wallet-addr">{shortenAddress(walletAddress)}</code>
-              </div>
-              <button
-                className="btn-primary buy-btn"
-                onClick={handleBuy}
-                disabled={loading}
-              >
-                {loading
-                  ? <><span className="spinner" /> {b.buying}</>
-                  : `${b.buyBtn} ${amount} USDC`
-                }
-              </button>
+              <span className="modal-tag">{b.tag}</span>
+              <h2 className="buy-title">{b.offerInvalidTitle}</h2>
+              <p className="buy-desc">{b.offerInvalid}</p>
             </>
           ) : (
-            <div className="buy-connect-section">
-              <p style={{ color: 'var(--muted)', marginBottom: '1rem' }}>{b.connectHint}</p>
-              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button className="btn-connect-freighter" onClick={connectFreighter} disabled={freighterLoading}>
-                  {freighterLoading ? <span className="spinner" /> : 'Freighter'}
-                </button>
-                <ConnectButton />
+            <>
+              <span className="modal-tag">{b.tag}</span>
+              <h2 className="buy-title">{title}</h2>
+              {desc !== title && <p className="buy-desc">{desc}</p>}
+
+              <div className="buy-details">
+                <div className="buy-detail-row">
+                  <span className="buy-detail-label">USDC</span>
+                  <span className="buy-amount">{amount} USDC</span>
+                </div>
+                <div className="buy-detail-row">
+                  <span className="buy-detail-label">{t.offer?.qrSeller || 'Vendedor'}</span>
+                  <code className="modal-wallet-addr">{shortenAddress(offer.seller)}</code>
+                </div>
+                <div className="buy-detail-row">
+                  <span className="buy-detail-label">{b.offerFeeLabel}</span>
+                  <span>{offer.fee}%</span>
+                </div>
+                <div className="buy-detail-row">
+                  <span className="buy-detail-label">{b.offerExpiresLabel}</span>
+                  <span>{new Date(offer.expiresAt * 1000).toLocaleString()}</span>
+                </div>
               </div>
-            </div>
+
+              <div className="buy-flow-info">
+                <div className="flow-step"><span className="flow-n">1</span> {b.step1}</div>
+                <div className="flow-step"><span className="flow-n">2</span> {b.step2}</div>
+                <div className="flow-step"><span className="flow-n">3</span> {b.step3}</div>
+              </div>
+
+              {offerError && <div className="modal-error">{offerError}</div>}
+              {error && <div className="modal-error">{error}</div>}
+
+              {walletAddress ? (
+                <>
+                  <div className="modal-wallet-row" style={{ marginBottom: '1rem' }}>
+                    <span className="status-dot" />
+                    <span className="modal-wallet-label">{b.yourWallet}</span>
+                    <code className="modal-wallet-addr">{shortenAddress(walletAddress)}</code>
+                  </div>
+                  <button
+                    className="btn-primary buy-btn"
+                    onClick={handleBuy}
+                    disabled={loading || Boolean(offerError)}
+                  >
+                    {loading
+                      ? <><span className="spinner" /> {b.buying}</>
+                      : `${b.buyBtn} ${amount} USDC`
+                    }
+                  </button>
+                </>
+              ) : (
+                <div className="buy-connect-section">
+                  <p style={{ color: 'var(--muted)', marginBottom: '1rem' }}>{b.connectHint}</p>
+                  <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <button className="btn-connect-freighter" onClick={connectFreighter} disabled={freighterLoading}>
+                      {freighterLoading ? <span className="spinner" /> : 'Freighter'}
+                    </button>
+                    <ConnectButton />
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
