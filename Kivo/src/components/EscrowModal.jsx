@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 import { useLanguage } from '../context/LanguageContext'
+import { applyEscrowTemplate } from '../data/escrowTemplates'
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -22,6 +23,13 @@ export function EscrowModal({ walletAddress, onClose }) {
     amount:          '',
     platformFee:     '1',
   })
+
+  const [templateKey, setTemplateKey] = useState(null)
+
+  function handleTemplate(key) {
+    setTemplateKey(key)
+    setForm(prev => applyEscrowTemplate({ key }, t, prev))
+  }
 
   function handleChange(ev) {
     setForm(prev => ({ ...prev, [ev.target.name]: ev.target.value }))
@@ -76,6 +84,24 @@ export function EscrowModal({ walletAddress, onClose }) {
           <span className="status-dot" />
           <span className="modal-wallet-label">{e.clientLabel}</span>
           <code className="modal-wallet-addr">{shortenAddress(walletAddress)}</code>
+        </div>
+
+        {/* Plantillas */}
+        <div className="template-row">
+          <span className="template-row-label">{e.templatesLabel}</span>
+          <div className="template-chips">
+            {(t.templates?.items ?? []).map(item => (
+              <button
+                key={item.key}
+                type="button"
+                className={`template-chip${templateKey === item.key ? ' template-chip--active' : ''}`}
+                onClick={() => handleTemplate(item.key)}
+                title={item.hint}
+              >
+                {item.icon} {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Campos del escrow */}
