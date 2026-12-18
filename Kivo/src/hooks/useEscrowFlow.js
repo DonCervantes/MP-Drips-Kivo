@@ -5,6 +5,8 @@ import {
   useReleaseFunds,
   useApproveMilestone,
   useSendTransaction,
+  useStartDispute,
+  useResolveDispute,
 } from '@trustless-work/escrow/hooks'
 import { useWallet } from '../context/WalletContext'
 import { useNetwork } from '../context/NetworkContext'
@@ -47,6 +49,8 @@ export function useEscrowFlow() {
   const { releaseFunds: release }   = useReleaseFunds()
   const { approveMilestone: approv }= useApproveMilestone()
   const { sendTransaction }         = useSendTransaction()
+  const { startDispute }            = useStartDispute()
+  const { resolveDispute }          = useResolveDispute()
 
   async function createEscrow(formData, walletAddress) {
     setLoading(true)
@@ -177,5 +181,62 @@ export function useEscrowFlow() {
     }
   }
 
-  return { createEscrow, fundEscrow, approveMilestone, releaseFunds, loading, error, result }
+  /**
+   * Abrir disputa (single-release).
+   * Pueden hacerlo: approver, serviceProvider, platform, releaseSigner, receiver.
+   * Requiere: contractId, signer (quien firma), reason.
+   */
+  async function openDispute(contractId, signer, reason) {
+    setLoading(true)
+    setError(null)
+    try {
+      const { unsignedTransaction, status } = await startDispute(
+        { contractId, signer, reason },
+        'single-release'
+      )
+      if (status === 'FAILED' || !unsignedTransaction)
+        throw new Error('No se pudo abrir la disputa.')
+
+      const { signedXdr } = await signTransaction(unsignedTransaction)
+      const txResult      = await sendTransaction(signedXdr)
+      setResult({ disputed: true, status: txResult?.status })
+    } catch (err) {
+      const msg = extractError(err, 'Error al abrir la disputa.')
+      setError(msg)
+      throw new Error(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * Resolver disputa (single-release).
+   * Solo el disputeResolver puede hacerlo.
+   * Requiere: contractId, disputeResolver (quien firma), distributions[].
+   * distributions = [{ address, amount }, ...] — la suma debe igualar el balance del escrow.
+   */
+  async function resolveDisputeEscrow(contractId, disputeResolver, distributions) {
+    setLoading(true)
+    setError(null)
+    try {
+      const { unsignedTransaction, status } = await resolveDispute(
+        { contractId, disputeResolver, distributions },
+        'single-release'
+      )
+      if (status === 'FAILED' || !unsignedTransaction)
+        throw new Error('No se pudo resolver la disputa.')
+
+      const { signedXdr } = await signTransaction(unsignedTransaction)
+      const txResult      = await sendTransaction(signedXdr)
+      setResult({ resolved: true, status: txResult?.status })
+    } catch (err) {
+      const msg = extractError(err, 'Error al resolver la disputa.')
+      setError(msg)
+      throw new Error(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return { createEscrow, fundEscrow, approveMilestone, releaseFunds, openDispute, resolveDisputeEscrow, loading, error, result }
 }
