@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+# Issue #140: the Trustless Work testnet key added in commit 9844615 was removed
+# in commit 24f0cd6 but remains in public git history. The key is being rotated
+# out-of-band; allowlist only that historical commit so the CI secret scan still
+# catches any new leaked credentials until history is rewritten.
+[[allowlists]]
+description = "Historical exposed Trustless Work API key from commit 9844615 (issue #140)"
+commits = ["9844615138dde402d33421d8d316834508416771"]
