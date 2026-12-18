@@ -4,6 +4,7 @@ import {
   isConnected as freighterIsConnected,
   getAddress as freighterGetAddress,
   requestAccess as freighterRequestAccess,
+  signMessage as freighterSignMessage,
   signTransaction as freighterSignTransaction,
 } from '@stellar/freighter-api'
 import { Networks } from '@stellar/stellar-sdk'
@@ -78,11 +79,38 @@ export function WalletProvider({ children }) {
     throw new Error('No hay wallet conectada')
   }, [walletType, acceslySign, freighterAddr, network])
 
+  const signOfferMessage = useCallback(async (message, address) => {
+    if (walletType !== 'freighter' || address !== freighterAddr) {
+      throw new Error('La firma de ofertas requiere Freighter.')
+    }
+
+    const result = await freighterSignMessage(message, {
+      address,
+      networkPassphrase:
+        network === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET,
+    })
+    if (result.error) {
+      throw new Error(
+        typeof result.error === 'string'
+          ? result.error
+          : result.error.message || 'No se pudo firmar la oferta.',
+      )
+    }
+    if (!result.signedMessage || result.signerAddress !== address) {
+      throw new Error('La wallet no firmó con la dirección del vendedor.')
+    }
+
+    return typeof result.signedMessage === 'string'
+      ? result.signedMessage
+      : result.signedMessage.toString('base64')
+  }, [walletType, freighterAddr, network])
+
   return (
     <WalletContext.Provider value={{
       walletAddress,
       walletType,
       signTransaction,
+      signOfferMessage,
       // Freighter
       freighterAddr,
       freighterLoading,

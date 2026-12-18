@@ -71,7 +71,8 @@ Copia `.env.example` y completa las variables:
 
 ```env
 VITE_ETHERFUSE_API_KEY=          # API Key de Etherfuse
-VITE_ETHERFUSE_BASE_URL=         # URL base (default: https://api.sand.etherfuse.com)
+VITE_ETHERFUSE_ENV=sandbox       # sandbox | production (obligatorio)
+VITE_ETHERFUSE_BASE_URL=         # URL base; obligatoria en production
 VITE_TRUSTLESS_API_KEY=          # API Key Trustless Work (testnet)
 VITE_TRUSTLESS_API_KEY_MAINNET=  # API Key Trustless Work (mainnet)
 VITE_SUPABASE_URL=               # URL de tu proyecto Supabase

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
-
-const IS_DEV = import.meta.env.DEV
+import { isEtherfuseSandbox } from '../../services/etherfuse'
 
 export function OnrampForm({ onSubmit, loading, error }) {
   const [amount, setAmount] = useState('')
   const { t } = useLanguage()
   const r = t.ramp
+  const isSandbox = isEtherfuseSandbox()
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -38,11 +38,11 @@ export function OnrampForm({ onSubmit, loading, error }) {
         </div>
       </div>
 
-      {IS_DEV && mxnNum > 0 && (
+      {isSandbox && mxnNum > 0 && (
         <div className="ramp-note">{r.sandboxNote}</div>
       )}
 
-      {!IS_DEV && mxnNum > 0 && (
+      {!isSandbox && mxnNum > 0 && (
         <div className="ramp-note">{r.clabeNote}</div>
       )}
 
