@@ -5,6 +5,7 @@ import { TrustlessWorkProvider } from './provider/TrustlessWorkProvider'
 import { AcceslyProvider } from 'accesly'
 import { WalletProvider } from './context/WalletContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 import App from './App.jsx'
 import { BuyPage } from './pages/BuyPage.jsx'
@@ -24,7 +25,10 @@ createRoot(document.getElementById('root')).render(
           {/* WalletProvider debe estar dentro de AcceslyProvider para usar useAccesly */}
           <WalletProvider>
             <LanguageProvider>
-              {isBuyPage ? <BuyPage /> : <App />}
+              {isBuyPage
+                ? <ErrorBoundary title="No se pudo abrir la página de compra"><BuyPage /></ErrorBoundary>
+                : <ErrorBoundary title="No se pudo cargar la aplicación"><App /></ErrorBoundary>
+              }
             </LanguageProvider>
           </WalletProvider>
         </AcceslyProvider>
