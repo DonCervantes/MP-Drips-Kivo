@@ -1933,3 +1933,361 @@ h2 {
   font-weight: 600;
   font-size: 0.95rem;
 }
+
+/* ════════════════════════════════════════════════════════════════════
+   Issue #151 · Notificaciones in-app, panel de vendedor, reputación,
+   plantillas, expiración de ofertas, recibo compartible, PWA
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Campana de notificaciones ── */
+.notif-anchor { position: relative; }
+
+.btn-notif-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: var(--gold-dim);
+  color: var(--gold-light);
+  cursor: pointer;
+}
+.btn-notif-bell:hover { border-color: var(--gold); }
+
+.notif-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: #141424;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* ── Panel de notificaciones ── */
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 152;
+  width: 340px;
+  max-width: 86vw;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: fadeIn 0.18s ease;
+}
+
+.notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.notif-header-actions { display: flex; align-items: center; gap: 8px; }
+
+.notif-quiet-btn {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.notif-quiet-btn:hover { color: var(--gold-light); }
+
+.notif-body {
+  max-height: 380px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.notif-empty { padding: 28px 14px; text-align: center; }
+
+.notif-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 10px;
+}
+.notif-item--unread { background: rgba(255,255,255,0.04); }
+
+.notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+.notif-dot--released  { background: var(--teal); box-shadow: 0 0 6px var(--teal); }
+.notif-dot--disputed  { background: #f87171; }
+.notif-dot--approved  { background: var(--gold); }
+.notif-dot--new       { background: var(--gold-light); }
+
+.notif-item-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.notif-item-title {
+  font-size: 13px;
+  color: var(--white, #fff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notif-item-kind { font-size: 11px; color: var(--muted); }
+.notif-item-time { font-size: 10px; color: var(--muted); flex: none; }
+
+.notif-footer {
+  padding: 8px 14px;
+  font-size: 11px;
+  color: var(--muted);
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ── Panel de vendedor ── */
+.seller-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(4,4,12,0.6);
+  backdrop-filter: blur(2px);
+}
+
+.seller-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 151;
+  width: 460px;
+  max-width: 100vw;
+  height: 100svh;
+  background: var(--card);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -16px 0 48px rgba(0,0,0,0.4);
+  animation: slideIn 0.22s ease;
+}
+
+/* ── Reputación ── */
+.reputation-card {
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.02);
+}
+
+.reputation-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.reputation-stars { font-size: 18px; color: var(--gold); letter-spacing: 2px; }
+.reputation-score { font-size: 13px; color: var(--gold-light); margin-left: 6px; letter-spacing: 0; }
+.reputation-level { font-size: 11px; color: var(--teal); text-transform: uppercase; letter-spacing: 1px; }
+
+.reputation-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.rep-stat { display: flex; flex-direction: column; gap: 2px; }
+.rep-stat-value { font-size: 15px; color: var(--white, #fff); }
+.rep-stat-label { font-size: 10px; color: var(--muted); }
+
+.reputation-bar {
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.reputation-bar-fill { height: 100%; background: var(--gold); }
+.reputation-note { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+
+/* ── Métricas del panel ── */
+.seller-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.seller-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  text-align: center;
+}
+.seller-metric-value { font-size: 14px; color: var(--gold-light); }
+.seller-metric-label { font-size: 10px; color: var(--muted); }
+
+.seller-section-label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 4px 0 10px;
+}
+
+.seller-sale {
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+}
+
+.seller-sale-meta {
+  display: flex;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.seller-receipt-btn {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid rgba(212,166,71,0.4);
+  border-radius: 8px;
+  background: var(--gold-dim);
+  color: var(--gold-light);
+  font-size: 11px;
+  cursor: pointer;
+}
+.seller-receipt-btn:hover { border-color: var(--gold); }
+
+.seller-footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ── Plantillas de escrow / chips de expiración ── */
+.template-row { margin-bottom: 14px; }
+.template-row-label {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+.template-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.template-chip {
+  padding: 6px 12px;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.template-chip:hover { color: var(--gold-light); border-color: var(--gold); }
+.template-chip--active {
+  background: var(--gold-dim);
+  border-color: var(--gold);
+  color: var(--gold-light);
+}
+
+.expiry-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Expiración en la página de compra ── */
+.expiry-countdown {
+  font-variant-numeric: tabular-nums;
+  color: var(--teal);
+  font-size: 13px;
+}
+.expiry-expired {
+  color: #f87171;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.seller-rep-inline { color: var(--gold); font-size: 13px; letter-spacing: 1px; }
+.seller-rep-count { color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+
+/* ── Recibo compartible ── */
+.receipt-card {
+  padding: 16px;
+  border: 1px solid rgba(212,166,71,0.25);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.02);
+  margin: 14px 0;
+}
+
+.receipt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(255,255,255,0.14);
+}
+.receipt-brand { font-weight: 700; letter-spacing: 2px; color: var(--gold-light); }
+.receipt-status {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--teal-dim);
+  color: var(--teal);
+  text-transform: uppercase;
+}
+
+.receipt-title { margin: 12px 0 4px; font-size: 16px; color: var(--white, #fff); }
+.receipt-desc { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+
+.receipt-rows { display: flex; flex-direction: column; gap: 8px; }
+.receipt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.receipt-row-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+.receipt-row-value { font-size: 13px; color: var(--text, #fff); }
+.receipt-row-value--strong { color: var(--gold-light); font-weight: 700; }
+
+.receipt-contract {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed rgba(255,255,255,0.14);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.receipt-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.receipt-qr-note { font-size: 11px; color: var(--muted); text-align: center; margin: 0; }
+
+.receipt-page-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 14px; }
+
+@media (max-width: 720px) {
+  .seller-panel { width: 100vw; }
+  .reputation-stats { grid-template-columns: repeat(2, 1fr); }
+  .seller-metrics  { grid-template-columns: repeat(2, 1fr); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
