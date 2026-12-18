@@ -29,7 +29,11 @@ export function EscrowModal({ walletAddress, onClose }) {
 
   async function handleSubmit(ev) {
     ev.preventDefault()
-    await createEscrow(form, walletAddress)
+    try {
+      await createEscrow(form, walletAddress)
+    } catch (err) {
+      console.error('Error al crear el escrow:', err)
+    }
   }
 
   // ── Estado: éxito ────────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ import { EscrowModal }       from './components/EscrowModal'
 import { EscrowDrawer }      from './components/EscrowDrawer'
 import { RampPage }          from './components/Ramp/RampPage'
 import { CreateOfferModal }  from './components/CreateOfferModal'
+import { ErrorBoundary }     from './components/ErrorBoundary'
 import './App.css'
 
 function shortenAddress(addr) {
@@ -278,7 +279,9 @@ export default function App() {
 
       {/* ── RAMP MODAL ── */}
       {showRamp && (
-        <RampPage onClose={() => setShowRamp(false)} />
+        <ErrorBoundary title="No se pudo abrir el On/Off Ramp">
+          <RampPage onClose={() => setShowRamp(false)} />
+        </ErrorBoundary>
       )}
 
       {/* ── CREAR OFERTA / QR MODAL ── */}
