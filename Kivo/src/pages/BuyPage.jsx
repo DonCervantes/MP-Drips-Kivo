@@ -3,6 +3,7 @@ import { ConnectButton } from 'accesly'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
+import { DEFAULT_INSPECTION_DAYS } from '../lib/inspectionWindow'
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -16,6 +17,7 @@ export function BuyPage() {
   const title    = params.get('title')    || 'Oferta'
   const desc     = params.get('desc')     || title
   const resolver = params.get('resolver') || seller
+  const inspectionDays = params.get('inspection') || DEFAULT_INSPECTION_DAYS
   const langParam = params.get('lang')
 
   const { t, setLang } = useLanguage()
@@ -50,6 +52,7 @@ export function BuyPage() {
         disputeResolver: resolver,
         amount,
         platformFee:     '1',
+        inspectionDays,
       },
       walletAddress,
     )
@@ -75,6 +78,7 @@ export function BuyPage() {
               <div className="flow-step"><span className="flow-n">1</span> {b.successStep1}</div>
               <div className="flow-step"><span className="flow-n">2</span> {b.successStep2} {amount} USDC</div>
               <div className="flow-step"><span className="flow-n">3</span> {b.successStep3}</div>
+              <div className="flow-step"><span className="flow-n">4</span> {b.successStepInspection}</div>
             </div>
           </div>
         </div>

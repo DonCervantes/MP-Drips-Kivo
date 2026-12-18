@@ -4,10 +4,16 @@ import {
   useFundEscrow,
   useReleaseFunds,
   useApproveMilestone,
+  useChangeMilestoneStatus,
   useSendTransaction,
 } from '@trustless-work/escrow/hooks'
 import { useWallet } from '../context/WalletContext'
 import { useNetwork } from '../context/NetworkContext'
+import {
+  DELIVERED_MILESTONE_STATUS,
+  encodeInspectionMetadata,
+  normalizeInspectionDays,
+} from '../lib/inspectionWindow'
 
 const USDC_TESTNET = {
   symbol: 'USDC',
@@ -46,6 +52,7 @@ export function useEscrowFlow() {
   const { fundEscrow: fund }        = useFundEscrow()
   const { releaseFunds: release }   = useReleaseFunds()
   const { approveMilestone: approv }= useApproveMilestone()
+  const { changeMilestoneStatus: changeStatus } = useChangeMilestoneStatus()
   const { sendTransaction }         = useSendTransaction()
 
   async function createEscrow(formData, walletAddress) {
@@ -57,11 +64,17 @@ export function useEscrowFlow() {
         ? crypto.randomUUID()
         : `kivo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
+      // Ventana de inspección configurable por oferta (#153). Trustless Work no
+      // tiene campo nativo de deadline, así que la política viaja embebida en
+      // la descripción y se lee con parseInspectionDays().
+      const inspectionDays = normalizeInspectionDays(formData.inspectionDays)
+      const inspectionTag = encodeInspectionMetadata(inspectionDays)
+
       const payload = {
         signer: walletAddress,
         engagementId,
         title: formData.title,
-        description: formData.description,
+        description: `${formData.description} ${inspectionTag}`.trim(),
         amount: Number(formData.amount),
         platformFee: Number(formData.platformFee),
         roles: {
@@ -177,5 +190,49 @@ export function useEscrowFlow() {
     }
   }
 
-  return { createEscrow, fundEscrow, approveMilestone, releaseFunds, loading, error, result }
+  /**
+   * #153 — El vendedor (serviceProvider) marca el hito como entregado.
+   * `changeMilestoneStatus` firma el cambio de estado con el serviceProvider,
+   * lo que deja en el indexer el timestamp que arranca el countdown de la
+   * ventana de inspección visible para ambas partes.
+   */
+  async function markDelivered(contractId, milestoneIndex, serviceProvider, evidence) {
+    setLoading(true)
+    setError(null)
+    try {
+      const { unsignedTransaction, status } = await changeStatus(
+        {
+          contractId,
+          milestoneIndex: String(milestoneIndex),
+          newStatus: DELIVERED_MILESTONE_STATUS,
+          newEvidence: evidence || undefined,
+          serviceProvider,
+        },
+        'single-release'
+      )
+      if (status === 'FAILED' || !unsignedTransaction)
+        throw new Error('No se pudo marcar la entrega.')
+
+      const { signedXdr } = await signTransaction(unsignedTransaction)
+      const txResult      = await sendTransaction(signedXdr)
+      setResult({ delivered: true, status: txResult?.status })
+    } catch (err) {
+      const msg = extractError(err, 'Error al marcar la entrega.')
+      setError(msg)
+      throw new Error(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return {
+    createEscrow,
+    fundEscrow,
+    approveMilestone,
+    releaseFunds,
+    markDelivered,
+    loading,
+    error,
+    result,
+  }
 }
