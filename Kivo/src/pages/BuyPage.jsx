@@ -9,14 +9,15 @@ function shortenAddress(addr) {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`
 }
 
-export function BuyPage() {
+export function BuyPage({ offer: offerProp }) {
   const params   = new URLSearchParams(window.location.search)
-  const seller   = params.get('seller')   || ''
-  const amount   = params.get('amount')   || '0'
-  const title    = params.get('title')    || 'Oferta'
-  const desc     = params.get('desc')     || title
-  const resolver = params.get('resolver') || seller
-  const langParam = params.get('lang')
+  const resolved = offerProp ?? {}
+  const seller   = resolved.seller    || params.get('seller')   || ''
+  const amount   = resolved.amount    || params.get('amount')   || '0'
+  const title    = resolved.title     || params.get('title')    || 'Oferta'
+  const desc     = resolved.desc      || params.get('desc')     || title
+  const resolver = resolved.resolver || params.get('resolver') || seller
+  const langParam = resolved.lang || params.get('lang')
 
   const { t, setLang } = useLanguage()
   const b = t.buy

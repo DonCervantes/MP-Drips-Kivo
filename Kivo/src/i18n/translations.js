@@ -256,6 +256,10 @@ export const translations = {
       newOffer: 'Nueva oferta',
       copyLink: 'Copiar enlace',
       copied: '¡Copiado!',
+      shortLinkLabel: 'Link corto firmado',
+      whatsappBtn: 'Compartir por WhatsApp',
+      whatsappNote: 'El link corto mantiene la firma: si alguien altera el monto, la compra se rechaza.',
+      whatsappMsg: 'Mira esta oferta protegida con escrow: {title} · {amount} USDC · {url}',
     },
 
     buy: {
@@ -272,6 +276,12 @@ export const translations = {
       successStep1: 'Escrow desplegado en Stellar',
       successStep2: 'Financia el escrow con',
       successStep3: 'Aprueba cuando el vendedor entregue',
+      invalidLinkTag: 'Enlace de oferta',
+      invalidLinkTitle: 'Enlace inválido o alterado',
+      invalidLinkBody: 'La firma de este enlace de oferta no coincide, así que no podemos abrir la compra.',
+      invalidLinkStep1: 'Pídele al vendedor un enlace nuevo',
+      invalidLinkStep2: 'Las ofertas legítimas siempre verifican su firma',
+      invalidLinkHome: 'Volver a Kivo',
     },
   },
 
@@ -518,6 +528,10 @@ export const translations = {
       newOffer: 'New offer',
       copyLink: 'Copy link',
       copied: 'Copied!',
+      shortLinkLabel: 'Signed short link',
+      whatsappBtn: 'Share on WhatsApp',
+      whatsappNote: 'The short link keeps its signature: if anyone changes the amount, the purchase is rejected.',
+      whatsappMsg: 'Check this escrow-protected offer: {title} · {amount} USDC · {url}',
     },
 
     buy: {
@@ -534,6 +548,12 @@ export const translations = {
       successStep1: 'Escrow deployed on Stellar',
       successStep2: 'Fund the escrow with',
       successStep3: 'Approve when the seller delivers',
+      invalidLinkTag: 'Offer link',
+      invalidLinkTitle: 'Invalid or tampered link',
+      invalidLinkBody: 'The signature of this offer link does not match, so we cannot open the purchase.',
+      invalidLinkStep1: 'Ask the seller for a new link',
+      invalidLinkStep2: 'Legitimate offers always pass signature verification',
+      invalidLinkHome: 'Back to Kivo',
     },
   },
 
@@ -780,6 +800,10 @@ export const translations = {
       newOffer: 'Nova oferta',
       copyLink: 'Copiar link',
       copied: 'Copiado!',
+      shortLinkLabel: 'Link curto assinado',
+      whatsappBtn: 'Compartilhar no WhatsApp',
+      whatsappNote: 'O link curto mantém a assinatura: se alguém alterar o valor, a compra é rejeitada.',
+      whatsappMsg: 'Veja esta oferta protegida com escrow: {title} · {amount} USDC · {url}',
     },
 
     buy: {
@@ -796,6 +820,12 @@ export const translations = {
       successStep1: 'Escrow implantado na Stellar',
       successStep2: 'Financie o escrow com',
       successStep3: 'Aprove quando o vendedor entregar',
+      invalidLinkTag: 'Link da oferta',
+      invalidLinkTitle: 'Link inválido ou alterado',
+      invalidLinkBody: 'A assinatura deste link de oferta não confere, então não podemos abrir a compra.',
+      invalidLinkStep1: 'Peça ao vendedor um link novo',
+      invalidLinkStep2: 'Ofertas legítimas sempre passam pela verificação de assinatura',
+      invalidLinkHome: 'Voltar ao Kivo',
     },
   },
 }

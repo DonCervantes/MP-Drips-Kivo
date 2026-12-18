@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/o/:id", "destination": "/api/offer?id=:id" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
