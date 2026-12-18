@@ -119,6 +119,22 @@ export function useRamp() {
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
+  function clearQuoteTimer() {
+    if (quoteTimerRef.current) {
+      clearTimeout(quoteTimerRef.current)
+      quoteTimerRef.current = null
+    }
+  }
+
+  function startQuoteTimer() {
+    clearQuoteTimer()
+    quoteTimerRef.current = setTimeout(() => {
+      quoteTimerRef.current = null
+      setError('La cotización expiró. Inicia el proceso de nuevo.')
+      setStatus('error')
+    }, QUOTE_TTL_MS)
+  }
+
   function stopPolling() {
     if (pollingRef.current) {
       clearInterval(pollingRef.current)
@@ -187,8 +203,11 @@ export function useRamp() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Limpiar polling al desmontar
-  useEffect(() => stopPolling, [])
+  // Limpiar polling y timer de cotización al desmontar
+  useEffect(() => () => {
+    stopPolling()
+    clearQuoteTimer()
+  }, [])
 
   async function ensureWalletId(address) {
     if (walletIdCache.current[address]) return walletIdCache.current[address]
@@ -199,7 +218,7 @@ export function useRamp() {
 
   function reset() {
     stopPolling()
-    if (quoteTimerRef.current) clearTimeout(quoteTimerRef.current)
+    clearQuoteTimer()
     localStorage.removeItem(LS_KEY)
     setStatus('idle')
     setOrder(null)
@@ -236,11 +255,7 @@ export function useRamp() {
       })
       setQuote(q)
 
-      quoteTimerRef.current = setTimeout(() => {
-        setError('La cotización expiró. Inicia el proceso de nuevo.')
-        stopPolling()
-        setStatus('error')
-      }, QUOTE_TTL_MS)
+      startQuoteTimer()
 
       const orderId = newUUID()
       const raw = await createOrder({
@@ -249,6 +264,7 @@ export function useRamp() {
         bankAccountId,
         cryptoWalletId,
       })
+      clearQuoteTimer()
       const o = normalizeOrder(raw)
       setOrder(o)
       setStatus('awaiting_payment')
@@ -264,6 +280,7 @@ export function useRamp() {
       startPolling(o.orderId)
 
     } catch (err) {
+      clearQuoteTimer()
       setError(err?.message || 'Error desconocido al iniciar el onramp.')
       setStatus('error')
     }
@@ -296,11 +313,7 @@ export function useRamp() {
       })
       setQuote(q)
 
-      quoteTimerRef.current = setTimeout(() => {
-        setError('La cotización expiró. Inicia el proceso de nuevo.')
-        stopPolling()
-        setStatus('error')
-      }, QUOTE_TTL_MS)
+      startQuoteTimer()
 
       const orderId = newUUID()
       const raw = await createOrder({
@@ -309,6 +322,7 @@ export function useRamp() {
         bankAccountId,
         cryptoWalletId,
       })
+      clearQuoteTimer()
       const o = normalizeOrder(raw)
       setOrder(o)
 
@@ -346,6 +360,7 @@ export function useRamp() {
       startPolling(o.orderId)
 
     } catch (err) {
+      clearQuoteTimer()
       setError(err?.message || 'Error desconocido al iniciar el offramp.')
       setStatus('error')
     }
