@@ -4,6 +4,8 @@ import {
   useGetEscrowsFromIndexerByRole,
 } from '@trustless-work/escrow/hooks'
 
+const ESCROW_ROLES = ['serviceProvider', 'receiver', 'disputeResolver', 'releaseSigner', 'platformAddress']
+
 /**
  * Devuelve todos los escrows relacionados con walletAddress,
  * sin importar el rol (creador, vendedor, etc.).
@@ -31,27 +33,24 @@ export function useMyEscrows() {
     setError(null)
 
     try {
-      // Fetch en paralelo: como firmante Y como vendedor
-      const [asSigner, asServiceProvider] = await Promise.allSettled([
+      // Fetch en paralelo por cada rol que puede aparecer en el escrow.
+      const results = await Promise.allSettled([
         signerRef.current({ signer: walletAddress }),
-        roleRef.current({ role: 'serviceProvider', roleAddress: walletAddress }),
+        ...ESCROW_ROLES.map(role =>
+          roleRef.current({ role, roleAddress: walletAddress })
+        ),
       ])
 
-      const merge = []
+      const merge = results.flatMap(result =>
+        result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : []
+      )
 
-      if (asSigner.status === 'fulfilled' && Array.isArray(asSigner.value)) {
-        merge.push(...asSigner.value)
-      }
-      if (asServiceProvider.status === 'fulfilled' && Array.isArray(asServiceProvider.value)) {
-        merge.push(...asServiceProvider.value)
-      }
-
-      // Deduplicar por engagementId
+      // Deduplicar si coincide cualquiera de los identificadores.
       const seen = new Set()
       const unique = merge.filter(e => {
-        const key = e.engagementId || e.contractId
-        if (seen.has(key)) return false
-        seen.add(key)
+        const keys = [e.engagementId, e.contractId].filter(Boolean)
+        if (keys.some(key => seen.has(key))) return false
+        keys.forEach(key => seen.add(key))
         return true
       })
 
