@@ -50,7 +50,6 @@ export function BuyPage() {
           receiver:        seller,
           disputeResolver: resolver,
           amount,
-          platformFee:     '1',
         },
         walletAddress,
       )

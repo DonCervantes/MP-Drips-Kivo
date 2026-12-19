@@ -8,6 +8,7 @@ import {
 } from '@trustless-work/escrow/hooks'
 import { useWallet } from '../context/WalletContext'
 import { useNetwork } from '../context/NetworkContext'
+import { buildEscrowPayload } from '../config/escrow'
 
 const USDC_TESTNET = {
   symbol: 'USDC',
@@ -18,8 +19,6 @@ const USDC_MAINNET = {
   symbol: 'USDC',
   address: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
 }
-
-const KIVO_PLATFORM_ADDRESS = import.meta.env.VITE_KIVO_PLATFORM_ADDRESS || ''
 
 /**
  * Extrae el mensaje de error real de una respuesta Axios 4xx/5xx.
@@ -57,26 +56,12 @@ export function useEscrowFlow() {
         ? crypto.randomUUID()
         : `kivo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
-      const payload = {
-        signer: walletAddress,
+      const payload = buildEscrowPayload(
+        formData,
+        walletAddress,
+        USDC,
         engagementId,
-        title: formData.title,
-        description: formData.description,
-        amount: Number(formData.amount),
-        platformFee: Number(formData.platformFee),
-        roles: {
-          approver:        walletAddress,
-          serviceProvider: formData.serviceProvider,
-          platformAddress: KIVO_PLATFORM_ADDRESS || walletAddress,
-          releaseSigner:   walletAddress,
-          disputeResolver: formData.disputeResolver,
-          receiver:        formData.receiver || formData.serviceProvider,
-        },
-        milestones: [
-          { description: formData.milestoneDesc || formData.description },
-        ],
-        trustline: USDC,
-      }
+      )
 
       const { unsignedTransaction, status } = await deployEscrow(payload, 'single-release')
       if (status === 'FAILED' || !unsignedTransaction)

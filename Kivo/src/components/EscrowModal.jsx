@@ -20,7 +20,6 @@ export function EscrowModal({ walletAddress, onClose }) {
     receiver:        '',
     disputeResolver: '',
     amount:          '',
-    platformFee:     '1',
   })
 
   function handleChange(ev) {

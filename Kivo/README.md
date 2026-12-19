@@ -74,6 +74,8 @@ VITE_ETHERFUSE_API_KEY=          # API Key de Etherfuse
 VITE_ETHERFUSE_BASE_URL=         # URL base (default: https://api.sand.etherfuse.com)
 VITE_TRUSTLESS_API_KEY=          # API Key Trustless Work (testnet)
 VITE_TRUSTLESS_API_KEY_MAINNET=  # API Key Trustless Work (mainnet)
+VITE_KIVO_PLATFORM_ADDRESS=      # Dirección Stellar G… válida de la plataforma
+VITE_KIVO_PLATFORM_FEE=          # Fee de plataforma (default: 1)
 VITE_SUPABASE_URL=               # URL de tu proyecto Supabase
 VITE_SUPABASE_ANON_KEY=          # Anon key de Supabase
 ```
