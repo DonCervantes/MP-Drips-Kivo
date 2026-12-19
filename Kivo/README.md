@@ -37,8 +37,10 @@ Kivo es una dApp que permite a usuarios de Latinoamérica crear y gestionar **es
 - Selector de idioma en la barra de navegación
 
 ### Red configurable
+- Un único módulo (`src/config/network.js`) define Horizon, passphrase, issuer de USDC, Trustless Work, Accesly y Etherfuse por red
 - Toggle Testnet / Mainnet en la navbar
-- SDK y keys se intercambian automáticamente según la red seleccionada
+- Mainnet permanece bloqueada con una explicación visible mientras falte cualquier dependencia de producción
+- Ramp y BuyPage se cargan con `React.lazy`
 
 ---
 
@@ -52,7 +54,6 @@ Kivo es una dApp que permite a usuarios de Latinoamérica crear y gestionar **es
 | Ramp | Etherfuse FX API (sandbox) |
 | Wallet social | Accesly |
 | Wallet browser | Freighter (`@stellar/freighter-api`) |
-| Estado / DB | Supabase |
 | QR | `qrcode.react` |
 
 ---
@@ -69,14 +70,11 @@ Puedes verificar transacciones en Stellar Testnet aquí:
 
 Copia `.env.example` y completa las variables:
 
-```env
-VITE_ETHERFUSE_API_KEY=          # API Key de Etherfuse
-VITE_ETHERFUSE_BASE_URL=         # URL base (default: https://api.sand.etherfuse.com)
-VITE_TRUSTLESS_API_KEY=          # API Key Trustless Work (testnet)
-VITE_TRUSTLESS_API_KEY_MAINNET=  # API Key Trustless Work (mainnet)
-VITE_SUPABASE_URL=               # URL de tu proyecto Supabase
-VITE_SUPABASE_ANON_KEY=          # Anon key de Supabase
+```bash
+cp .env.example .env
 ```
+
+Las variables con sufijo `_MAINNET` son obligatorias para habilitar el toggle de Mainnet: Trustless Work, Accesly, la dirección de la plataforma Kivo y el endpoint, API key, customer ID y wallet ID de Etherfuse. Sin todas ellas, el toggle queda deshabilitado y la UI indica qué falta.
 
 ---
 
@@ -86,6 +84,21 @@ VITE_SUPABASE_ANON_KEY=          # Anon key de Supabase
 npm install
 npm run dev
 ```
+
+## Verificación
+
+```bash
+npm run lint
+npm test
+npm run build
+npm audit --omit=dev --audit-level=high
+```
+
+---
+
+## Licencia
+
+[MIT](../LICENSE)
 
 ---
 

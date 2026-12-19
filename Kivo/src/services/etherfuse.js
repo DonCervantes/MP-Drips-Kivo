@@ -1,31 +1,16 @@
-/**
- * Cliente HTTP para la API de Etherfuse FX.
- * Authorization usa la API key directamente, sin prefijo "Bearer".
- *
- * Datos reales del sandbox (obtenidos via MCP):
- *  - customerId  : e6d34608-26b5-4246-89d4-658a227b16ae
- *  - walletId    : 5ca25f69-0fc3-4099-8d44-4575b27d15a9  (plataforma Kivo)
- *  - USDC id     : USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
- */
+import { getActiveConfig } from '../config/network'
 
-const API_KEY  = import.meta.env.VITE_ETHERFUSE_API_KEY
-const BASE_URL = import.meta.env.VITE_ETHERFUSE_BASE_URL || 'https://api.sand.etherfuse.com'
-
-export const USDC_STELLAR_ID =
-  'USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
-
-/** UUID del wallet de la plataforma Kivo registrado en Etherfuse sandbox */
-export const KIVO_WALLET_ID = '5ca25f69-0fc3-4099-8d44-4575b27d15a9'
-
-/** UUID de la organización Kivo en Etherfuse sandbox */
-export const KIVO_CUSTOMER_ID = 'e6d34608-26b5-4246-89d4-658a227b16ae'
+export function getEtherfuseConfig() {
+  return getActiveConfig().etherfuse
+}
 
 /** @returns {Promise<any>} */
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const { baseUrl, apiKey } = getEtherfuseConfig()
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
-      Authorization: API_KEY,
+      Authorization: apiKey,
       'Content-Type': 'application/json',
       ...options.headers,
     },

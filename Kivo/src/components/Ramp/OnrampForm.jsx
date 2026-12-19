@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLanguage } from '../../context/LanguageContext'
+import { useLanguage } from '../../context/language-context'
 
 const IS_DEV = import.meta.env.DEV
 

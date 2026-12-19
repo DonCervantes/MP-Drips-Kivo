@@ -13,12 +13,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: Kivo/package-lock.json
       - run: npm ci
         working-directory: Kivo
       - run: npm run lint
         working-directory: Kivo
+      - run: npm test
+        working-directory: Kivo
       - run: npm run build
+        working-directory: Kivo
+      - run: npm audit --omit=dev --audit-level=high
         working-directory: Kivo

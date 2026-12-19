@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ConnectButton } from 'accesly'
-import { useWallet } from './context/WalletContext'
-import { useLanguage } from './context/LanguageContext'
-import { useNetwork } from './context/NetworkContext'
+import { useWallet } from './context/wallet-context'
+import { useLanguage } from './context/language-context'
+import { useNetwork } from './context/network-context'
+import { describeMainnetBlockers, TESTNET } from './config/network'
 import { EscrowModal }       from './components/EscrowModal'
 import { EscrowDrawer }      from './components/EscrowDrawer'
-import { RampPage }          from './components/Ramp/RampPage'
 import { CreateOfferModal }  from './components/CreateOfferModal'
 import './App.css'
+
+const RampPage = lazy(() => import('./components/Ramp/RampPage').then(module => ({ default: module.RampPage })))
 
 function shortenAddress(addr) {
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`
@@ -33,7 +35,9 @@ export default function App() {
   } = useWallet()
 
   const { lang, setLang, t } = useLanguage()
-  const { network, toggleNetwork } = useNetwork()
+  const { network, toggleNetwork, mainnetAvailable, mainnetBlockers } = useNetwork()
+  const mainnetMessage = describeMainnetBlockers(mainnetBlockers)
+  const toggleDisabled = network === TESTNET && !mainnetAvailable
 
   const [showEscrow, setShowEscrow] = useState(false)
   const [showDrawer, setShowDrawer] = useState(false)
@@ -73,14 +77,16 @@ export default function App() {
           <button
             className={`btn-network-toggle ${network === 'mainnet' ? 'btn-network-toggle--mainnet' : ''}`}
             onClick={toggleNetwork}
-            title={network === 'testnet' ? 'Cambiar a Mainnet' : 'Cambiar a Testnet'}
+            disabled={toggleDisabled}
+            title={toggleDisabled ? mainnetMessage : (network === 'testnet' ? 'Cambiar a Mainnet' : 'Cambiar a Testnet')}
           >
             {network === 'testnet' ? 'Testnet' : 'Mainnet'}
           </button>
+          {toggleDisabled && <span className="network-status">{mainnetMessage}</span>}
 
           {walletAddress && (
             <>
-              {network === 'testnet' && (
+              {network === TESTNET && (
                 <button className="btn-my-escrows" onClick={() => setShowRamp(true)}>
                   {t.nav.ramp}
                 </button>
@@ -278,7 +284,9 @@ export default function App() {
 
       {/* ── RAMP MODAL ── */}
       {showRamp && (
-        <RampPage onClose={() => setShowRamp(false)} />
+        <Suspense fallback={<div className="app-loading">Cargando…</div>}>
+          <RampPage onClose={() => setShowRamp(false)} />
+        </Suspense>
       )}
 
       {/* ── CREAR OFERTA / QR MODAL ── */}

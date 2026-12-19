@@ -9,3 +9,9 @@ body {
   width: 100%;
   min-height: 100svh;
 }
+
+.app-loading {
+  padding: 2rem;
+  text-align: center;
+  color: #7878a0;
+}

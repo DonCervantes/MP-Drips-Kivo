@@ -1,4 +1,4 @@
-import { useLanguage } from '../../context/LanguageContext'
+import { useLanguage } from '../../context/language-context'
 
 export function OrderStatus({ status, order, quote, onReset }) {
   const { t } = useLanguage()

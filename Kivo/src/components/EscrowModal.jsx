@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/language-context'
 
 function shortenAddress(addr) {
   if (!addr) return ''

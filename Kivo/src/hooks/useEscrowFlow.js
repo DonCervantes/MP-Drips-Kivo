@@ -6,20 +6,9 @@ import {
   useApproveMilestone,
   useSendTransaction,
 } from '@trustless-work/escrow/hooks'
-import { useWallet } from '../context/WalletContext'
-import { useNetwork } from '../context/NetworkContext'
-
-const USDC_TESTNET = {
-  symbol: 'USDC',
-  address: 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
-}
-
-const USDC_MAINNET = {
-  symbol: 'USDC',
-  address: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
-}
-
-const KIVO_PLATFORM_ADDRESS = import.meta.env.VITE_KIVO_PLATFORM_ADDRESS || ''
+import { useWallet } from '../context/wallet-context'
+import { useNetwork } from '../context/network-context'
+import { getNetworkConfig } from '../config/network'
 
 /**
  * Extrae el mensaje de error real de una respuesta Axios 4xx/5xx.
@@ -40,7 +29,8 @@ export function useEscrowFlow() {
 
   const { signTransaction } = useWallet()
   const { network } = useNetwork()
-  const USDC = network === 'mainnet' ? USDC_MAINNET : USDC_TESTNET
+  const { usdcIssuer, platformAddress } = getNetworkConfig(network)
+  const USDC = { symbol: 'USDC', address: usdcIssuer }
 
   const { deployEscrow }            = useInitializeEscrow()
   const { fundEscrow: fund }        = useFundEscrow()
@@ -67,7 +57,7 @@ export function useEscrowFlow() {
         roles: {
           approver:        walletAddress,
           serviceProvider: formData.serviceProvider,
-          platformAddress: KIVO_PLATFORM_ADDRESS || walletAddress,
+          platformAddress: platformAddress || walletAddress,
           releaseSigner:   walletAddress,
           disputeResolver: formData.disputeResolver,
           receiver:        formData.receiver || formData.serviceProvider,
