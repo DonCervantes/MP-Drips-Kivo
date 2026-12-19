@@ -8,6 +8,8 @@ import {
 } from '@trustless-work/escrow/hooks'
 import { useWallet } from '../context/WalletContext'
 import { useNetwork } from '../context/NetworkContext'
+import { useLanguage } from '../context/LanguageContext'
+import { disputeResolverError } from '../utils/disputeResolver'
 
 const USDC_TESTNET = {
   symbol: 'USDC',
@@ -40,6 +42,7 @@ export function useEscrowFlow() {
 
   const { signTransaction } = useWallet()
   const { network } = useNetwork()
+  const { t } = useLanguage()
   const USDC = network === 'mainnet' ? USDC_MAINNET : USDC_TESTNET
 
   const { deployEscrow }            = useInitializeEscrow()
@@ -53,6 +56,11 @@ export function useEscrowFlow() {
     setError(null)
     setResult(null)
     try {
+      const resolverError = disputeResolverError(
+        formData.disputeResolver, formData.serviceProvider, walletAddress,
+      )
+      if (resolverError) throw new Error(t.buy[resolverError])
+
       const engagementId = typeof crypto !== 'undefined' && crypto.randomUUID
         ? crypto.randomUUID()
         : `kivo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`

@@ -18,6 +18,8 @@ jobs:
           cache-dependency-path: Kivo/package-lock.json
       - run: npm ci
         working-directory: Kivo
+      - run: npm test
+        working-directory: Kivo
       - run: npm run lint
         working-directory: Kivo
       - run: npm run build
