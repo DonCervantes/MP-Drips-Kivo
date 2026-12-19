@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { ConnectButton } from 'accesly'
-import { useWallet } from '../context/WalletContext'
-import { useLanguage } from '../context/LanguageContext'
+import { useWallet } from '../context/wallet-context'
+import { useLanguage } from '../context/language-context'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 
 function shortenAddress(addr) {

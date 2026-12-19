@@ -1,16 +1,37 @@
-import { createContext, useContext, useState } from 'react'
-
-const NetworkContext = createContext(null)
+import { useCallback, useState } from 'react'
+import {
+  DEFAULT_NETWORK,
+  MAINNET,
+  TESTNET,
+  canUseMainnet,
+  getMissingMainnetDependencies,
+  setActiveNetwork,
+} from '../config/network'
+import { NetworkContext } from './network-context'
 
 export function NetworkProvider({ children }) {
-  const [network, setNetwork] = useState('testnet')
-  const toggleNetwork = () => setNetwork(n => n === 'testnet' ? 'mainnet' : 'testnet')
+  const [network, setNetwork] = useState(DEFAULT_NETWORK)
+
+  setActiveNetwork(network)
+
+  const mainnetBlockers = getMissingMainnetDependencies()
+  const mainnetAvailable = canUseMainnet()
+
+  const toggleNetwork = useCallback(() => {
+    setNetwork(current => {
+      if (current === TESTNET) return canUseMainnet() ? MAINNET : current
+      return TESTNET
+    })
+  }, [])
 
   return (
-    <NetworkContext.Provider value={{ network, toggleNetwork }}>
+    <NetworkContext.Provider value={{
+      network,
+      toggleNetwork,
+      mainnetAvailable,
+      mainnetBlockers,
+    }}>
       {children}
     </NetworkContext.Provider>
   )
 }
-
-export const useNetwork = () => useContext(NetworkContext)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useMyEscrows } from '../hooks/useMyEscrows'
 import { EscrowDetailModal } from './EscrowDetailModal'
-import { useLanguage } from '../context/LanguageContext'
+import { useLanguage } from '../context/language-context'
 
 // Shortens Stellar public keys (G + 55 chars)
 const shorten = (address, start = 6, end = 4) => {

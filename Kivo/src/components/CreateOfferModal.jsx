@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useWallet } from '../context/WalletContext'
-import { useLanguage } from '../context/LanguageContext'
+import { useWallet } from '../context/wallet-context'
+import { useLanguage } from '../context/language-context'
 
 function shortenAddress(addr) {
   if (!addr) return ''

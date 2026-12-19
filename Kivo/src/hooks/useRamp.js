@@ -3,7 +3,6 @@ import {
   Asset,
   Account,
   TransactionBuilder,
-  Networks,
   Operation,
   BASE_FEE,
 } from '@stellar/stellar-sdk'
@@ -13,51 +12,50 @@ import {
   createOrder,
   getOrder,
   simulateFiatReceived,
-  USDC_STELLAR_ID,
-  KIVO_CUSTOMER_ID,
 } from '../services/etherfuse'
-import { useWallet } from '../context/WalletContext'
+import { useWallet } from '../context/wallet-context'
+import { useNetwork } from '../context/network-context'
+import { getNetworkConfig } from '../config/network'
 
 const POLLING_INTERVAL_MS = 3_000
 const QUOTE_TTL_MS = 120_000
 const ORDER_STALE_MS = 10 * 60 * 1_000   // 10 min → descartar orden atascada
-const HORIZON_TESTNET = 'https://horizon-testnet.stellar.org'
 const IS_DEV = import.meta.env.DEV
 const LS_KEY = 'kivo_ramp_active_order'
-
-// USDC en Stellar testnet (mismo que USDC_STELLAR_ID)
-const [USDC_CODE, USDC_ISSUER] = USDC_STELLAR_ID.split(':')
-const USDC_ASSET = new Asset(USDC_CODE, USDC_ISSUER)
 
 /**
  * Verifica que el wallet tenga trustline de USDC.
  * Si no la tiene, construye una tx changeTrust, la firma y la envía a Horizon.
  */
-async function ensureUsdcTrustline(walletAddress, signTransaction) {
-  const accountRes = await fetch(`${HORIZON_TESTNET}/accounts/${walletAddress}`)
+async function ensureUsdcTrustline(walletAddress, signTransaction, config) {
+  const { horizonUrl, passphrase, usdcId } = config
+  const [usdcCode, usdcIssuer] = usdcId.split(':')
+  const stellarAccountAddress = walletAddress
+
+  const accountRes = await fetch(`${horizonUrl}/accounts/${stellarAccountAddress}`)
   if (!accountRes.ok) throw new Error('No se pudo obtener la cuenta Stellar.')
   const accountData = await accountRes.json()
 
   const hasTrustline = accountData.balances?.some(
     b => b.asset_type !== 'native' &&
-         b.asset_code === USDC_CODE &&
-         b.asset_issuer === USDC_ISSUER
+         b.asset_code === usdcCode &&
+         b.asset_issuer === usdcIssuer
   )
   if (hasTrustline) return
 
-  const stellarAccount = new Account(walletAddress, accountData.sequence)
+  const stellarAccount = new Account(stellarAccountAddress, accountData.sequence)
   const tx = new TransactionBuilder(stellarAccount, {
     fee: BASE_FEE,
-    networkPassphrase: Networks.TESTNET,
+    networkPassphrase: passphrase,
   })
-    .addOperation(Operation.changeTrust({ asset: USDC_ASSET }))
+    .addOperation(Operation.changeTrust({ asset: new Asset(usdcCode, usdcIssuer) }))
     .setTimeout(180)
     .build()
 
   const { signedXdr } = await signTransaction(tx.toXDR())
 
   const formData = new URLSearchParams({ tx: signedXdr })
-  const submitRes = await fetch(`${HORIZON_TESTNET}/transactions`, {
+  const submitRes = await fetch(`${horizonUrl}/transactions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: formData.toString(),
@@ -114,6 +112,8 @@ export function useRamp() {
 
   const walletIdCache = useRef({})
   const { walletAddress, signTransaction } = useWallet()
+  const { network } = useNetwork()
+  const networkConfig = getNetworkConfig(network)
   const pollingRef    = useRef(null)
   const quoteTimerRef = useRef(null)
 
@@ -217,21 +217,21 @@ export function useRamp() {
 
     try {
       // Garantizar trustline de USDC antes de crear la orden
-      await ensureUsdcTrustline(walletAddress, signTransaction)
+      await ensureUsdcTrustline(walletAddress, signTransaction, networkConfig)
 
       const cryptoWalletId = await ensureWalletId(walletAddress)
       const quoteId = newUUID()
 
       const q = await createQuote({
         quoteId,
-        customerId:    KIVO_CUSTOMER_ID,
+        customerId:    networkConfig.etherfuse.customerId,
         blockchain:    'stellar',
         cryptoWalletId,
         sourceAmount:  String(mxnAmount),
         quoteAssets: {
           type:        'onramp',
           sourceAsset: 'MXN',
-          targetAsset: USDC_STELLAR_ID,
+          targetAsset: networkConfig.usdcId,
         },
       })
       setQuote(q)
@@ -268,7 +268,7 @@ export function useRamp() {
       setStatus('error')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walletAddress, signTransaction])
+  }, [walletAddress, signTransaction, network])
 
   // ── OFFRAMP  USDC → MXN ────────────────────────────────────────────────────
 
@@ -284,13 +284,13 @@ export function useRamp() {
 
       const q = await createQuote({
         quoteId,
-        customerId:    KIVO_CUSTOMER_ID,
+        customerId:    networkConfig.etherfuse.customerId,
         blockchain:    'stellar',
         cryptoWalletId,
         sourceAmount:  String(usdcAmount),
         quoteAssets: {
           type:        'offramp',
-          sourceAsset: USDC_STELLAR_ID,
+          sourceAsset: networkConfig.usdcId,
           targetAsset: 'MXN',
         },
       })
@@ -319,7 +319,7 @@ export function useRamp() {
       if (xdr) {
         const { signedXdr } = await signTransaction(xdr)
         const formData = new URLSearchParams({ tx: signedXdr })
-        const horizonRes = await fetch(`${HORIZON_TESTNET}/transactions`, {
+        const horizonRes = await fetch(`${networkConfig.horizonUrl}/transactions`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body:    formData.toString(),
@@ -350,7 +350,7 @@ export function useRamp() {
       setStatus('error')
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walletAddress, signTransaction])
+  }, [walletAddress, signTransaction, network])
 
   return { status, order, quote, error, startOnramp, startOfframp, reset }
 }

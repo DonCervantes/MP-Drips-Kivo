@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { useAccesly } from 'accesly'
 import {
   isConnected as freighterIsConnected,
@@ -6,10 +6,9 @@ import {
   requestAccess as freighterRequestAccess,
   signTransaction as freighterSignTransaction,
 } from '@stellar/freighter-api'
-import { Networks } from '@stellar/stellar-sdk'
-import { useNetwork } from './NetworkContext'
-
-const WalletContext = createContext(null)
+import { getNetworkConfig } from '../config/network'
+import { useNetwork } from './network-context'
+import { WalletContext } from './wallet-context'
 
 /**
  * WalletProvider — debe estar dentro de <AcceslyProvider>
@@ -17,6 +16,7 @@ const WalletContext = createContext(null)
  */
 export function WalletProvider({ children }) {
   const { network } = useNetwork()
+  const { passphrase } = getNetworkConfig(network)
 
   const {
     wallet,
@@ -69,14 +69,14 @@ export function WalletProvider({ children }) {
     }
     if (walletType === 'freighter') {
       const result = await freighterSignTransaction(unsignedXdr, {
-        networkPassphrase: network === 'mainnet' ? Networks.PUBLIC : Networks.TESTNET,
+        networkPassphrase: passphrase,
         address: freighterAddr,
       })
       // Freighter v6 devuelve { signedTxXdr }
       return { signedXdr: result.signedTxXdr ?? result }
     }
     throw new Error('No hay wallet conectada')
-  }, [walletType, acceslySign, freighterAddr, network])
+  }, [walletType, acceslySign, freighterAddr, passphrase])
 
   return (
     <WalletContext.Provider value={{
@@ -98,5 +98,3 @@ export function WalletProvider({ children }) {
     </WalletContext.Provider>
   )
 }
-
-export const useWallet = () => useContext(WalletContext)
