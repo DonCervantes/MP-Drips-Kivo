@@ -91,6 +91,10 @@ export function useEscrowFlow() {
     setError(null)
     setResult(null)
     try {
+      if (!contractId) {
+        throw new Error('No se recibió un Contract ID válido para financiar el escrow.')
+      }
+
       const { unsignedTransaction, status } = await fund(
         { contractId, amount: Number(amount), signer: walletAddress },
         'single-release'
