@@ -3,6 +3,9 @@ import { ConnectButton } from 'accesly'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
+import { disputeResolverError } from '../utils/disputeResolver'
+
+const PLATFORM_DISPUTE_RESOLVER = import.meta.env.VITE_KIVO_DISPUTE_RESOLVER || ''
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -15,7 +18,6 @@ export function BuyPage() {
   const amount   = params.get('amount')   || '0'
   const title    = params.get('title')    || 'Oferta'
   const desc     = params.get('desc')     || title
-  const resolver = params.get('resolver') || seller
   const langParam = params.get('lang')
 
   const { t, setLang } = useLanguage()
@@ -38,8 +40,10 @@ export function BuyPage() {
 
   const { createEscrow, loading, error, result } = useEscrowFlow()
 
+  const resolverError = disputeResolverError(PLATFORM_DISPUTE_RESOLVER, seller, walletAddress)
+
   async function handleBuy() {
-    if (!walletAddress) return
+    if (!walletAddress || resolverError) return
     await createEscrow(
       {
         title,
@@ -47,12 +51,12 @@ export function BuyPage() {
         milestoneDesc:   desc,
         serviceProvider: seller,
         receiver:        seller,
-        disputeResolver: resolver,
+        disputeResolver: PLATFORM_DISPUTE_RESOLVER,
         amount,
         platformFee:     '1',
       },
       walletAddress,
-    )
+    ).catch(() => { /* The hook exposes the error for display below. */ })
   }
 
   /* ── Éxito ── */
@@ -109,6 +113,14 @@ export function BuyPage() {
             </div>
           </div>
 
+          <div className="contract-id-box" style={{ marginBottom: '1rem' }}>
+            <span className="contract-label">{b.resolverLabel}</span>
+            <code className="contract-value" style={{ overflowWrap: 'anywhere' }}>
+              {PLATFORM_DISPUTE_RESOLVER || b.resolverUnavailable}
+            </code>
+          </div>
+          {resolverError && <div className="modal-error" role="alert">{b[resolverError]}</div>}
+
           <div className="buy-flow-info">
             <div className="flow-step"><span className="flow-n">1</span> {b.step1}</div>
             <div className="flow-step"><span className="flow-n">2</span> {b.step2}</div>
@@ -127,7 +139,7 @@ export function BuyPage() {
               <button
                 className="btn-primary buy-btn"
                 onClick={handleBuy}
-                disabled={loading}
+                disabled={loading || Boolean(resolverError)}
               >
                 {loading
                   ? <><span className="spinner" /> {b.buying}</>

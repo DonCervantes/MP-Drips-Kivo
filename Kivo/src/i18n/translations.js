@@ -259,6 +259,11 @@ export const translations = {
     },
 
     buy: {
+      resolverLabel: 'Árbitro de la plataforma',
+      resolverUnavailable: 'No disponible',
+      resolverMissing: 'No hay un árbitro configurado. Contacta con la plataforma antes de comprar.',
+      resolverInvalid: 'La dirección del árbitro no es válida. Contacta con la plataforma.',
+      resolverConflict: 'El árbitro debe ser distinto del vendedor y del comprador. No se puede crear el escrow.',
       tag: 'Oferta de compra segura',
       step1: 'Conecta tu wallet',
       step2: 'Tu dirección queda como comprador en el escrow',
@@ -521,6 +526,11 @@ export const translations = {
     },
 
     buy: {
+      resolverLabel: 'Platform arbitrator',
+      resolverUnavailable: 'Unavailable',
+      resolverMissing: 'No arbitrator is configured. Contact the platform before buying.',
+      resolverInvalid: 'The arbitrator address is invalid. Contact the platform.',
+      resolverConflict: 'The arbitrator must differ from both the seller and the buyer. The escrow cannot be created.',
       tag: 'Secure purchase offer',
       step1: 'Connect your wallet',
       step2: 'Your address becomes the buyer in the escrow',
@@ -783,6 +793,11 @@ export const translations = {
     },
 
     buy: {
+      resolverLabel: 'Árbitro da plataforma',
+      resolverUnavailable: 'Indisponível',
+      resolverMissing: 'Nenhum árbitro está configurado. Entre em contato com a plataforma antes de comprar.',
+      resolverInvalid: 'O endereço do árbitro é inválido. Entre em contato com a plataforma.',
+      resolverConflict: 'O árbitro deve ser diferente do vendedor e do comprador. O escrow não pode ser criado.',
       tag: 'Oferta de compra segura',
       step1: 'Conecte sua carteira',
       step2: 'Seu endereço fica como comprador no escrow',

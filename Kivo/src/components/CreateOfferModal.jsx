@@ -17,7 +17,6 @@ export function CreateOfferModal({ onClose }) {
     title:    '',
     desc:     '',
     amount:   '',
-    resolver: '',
   })
 
   const [offerUrl, setOfferUrl] = useState(null)
@@ -36,7 +35,6 @@ export function CreateOfferModal({ onClose }) {
     url.searchParams.set('title',  form.title)
     url.searchParams.set('lang',   lang)
     if (form.desc)     url.searchParams.set('desc',     form.desc)
-    if (form.resolver) url.searchParams.set('resolver', form.resolver)
     setOfferUrl(url.toString())
     setCopied(false)
   }
@@ -179,18 +177,6 @@ export function CreateOfferModal({ onClose }) {
               </div>
             </div>
           )}
-
-          <div className="form-field">
-            <label className="form-label">
-              {o.fieldResolver} <span className="form-hint"> {o.fieldResolverHint}</span>
-            </label>
-            <input
-              name="resolver"
-              placeholder={o.fieldResolverPlaceholder}
-              value={form.resolver}
-              onChange={handleChange}
-            />
-          </div>
         </div>
 
         <div className="modal-flow-info">

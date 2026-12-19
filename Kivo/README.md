@@ -73,6 +73,7 @@ Copia `.env.example` y completa las variables:
 VITE_ETHERFUSE_API_KEY=          # API Key de Etherfuse
 VITE_ETHERFUSE_BASE_URL=         # URL base (default: https://api.sand.etherfuse.com)
 VITE_TRUSTLESS_API_KEY=          # API Key Trustless Work (testnet)
+VITE_KIVO_DISPUTE_RESOLVER=     # Dirección pública Stellar (G...) del árbitro neutral de la plataforma
 VITE_TRUSTLESS_API_KEY_MAINNET=  # API Key Trustless Work (mainnet)
 VITE_SUPABASE_URL=               # URL de tu proyecto Supabase
 VITE_SUPABASE_ANON_KEY=          # Anon key de Supabase
@@ -102,3 +103,18 @@ npm run dev
 ## Hackathon
 
 Proyecto desarrollado para **StellarHack 2026**.
+
+## Árbitro de las ofertas
+
+Configura `VITE_KIVO_DISPUTE_RESOLVER` con la dirección pública Stellar del árbitro
+neutral de la plataforma y vuelve a compilar/desplegar la aplicación. Es una
+dirección pública, nunca una clave secreta. La plataforma debe verificar que el
+árbitro sea independiente de las partes; tener direcciones distintas no garantiza
+por sí solo esa independencia.
+
+La página `/buy` muestra la dirección completa antes de firmar e ignora cualquier
+parámetro `resolver` de enlaces antiguos. Si falta la configuración, es inválida o
+coincide con el vendedor o comprador conectado, la compra queda bloqueada. La
+creación de escrows también valida esta regla antes de llamar al SDK.
+
+Desde `Kivo/`, ejecuta `npm test` para comprobar la validación del árbitro.
