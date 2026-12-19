@@ -50,7 +50,6 @@ export function BuyPage() {
           receiver:        seller,
           disputeResolver: resolver,
           amount,
-          platformFee:     '1',
         },
         walletAddress,
       )
@@ -63,7 +62,7 @@ export function BuyPage() {
   }
 
   /* ── Éxito ── */
-  if (result?.contractId) {
+  if (result?.funded && result?.contractId) {
     return (
       <div className="app">
         <BuyNav freighterAddr={freighterAddr} freighterLoading={freighterLoading} connectFreighter={connectFreighter} disconnectFreighter={disconnectFreighter} />

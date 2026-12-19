@@ -70,10 +70,12 @@ Puedes verificar transacciones en Stellar Testnet aquí:
 Copia `.env.example` y completa las variables:
 
 ```env
-VITE_ETHERFUSE_API_KEY=          # API Key de Etherfuse
-VITE_ETHERFUSE_BASE_URL=         # URL base (default: https://api.sand.etherfuse.com)
-VITE_TRUSTLESS_API_KEY=          # API Key Trustless Work (testnet)
-VITE_TRUSTLESS_API_KEY_MAINNET=  # API Key Trustless Work (mainnet)
+ETHERFUSE_API_KEY=               # API Key de Etherfuse (server-side)
+ETHERFUSE_BASE_URL=              # URL base (default: https://api.sand.etherfuse.com)
+TRUSTLESS_API_KEY=               # API Key Trustless Work testnet (server-side)
+TRUSTLESS_API_KEY_MAINNET=       # API Key Trustless Work mainnet (server-side)
+VITE_KIVO_PLATFORM_ADDRESS=      # Dirección Stellar G… válida de la plataforma
+VITE_KIVO_PLATFORM_FEE=          # Fee de plataforma (default: 1)
 VITE_SUPABASE_URL=               # URL de tu proyecto Supabase
 VITE_SUPABASE_ANON_KEY=          # Anon key de Supabase
 ```

@@ -1,21 +1,18 @@
-import { TrustlessWorkConfig, development, mainNet } from '@trustless-work/escrow'
+import { TrustlessWorkConfig } from '@trustless-work/escrow'
 import { useNetwork } from '../context/NetworkContext'
 
 /**
  * Envuelve la app con el proveedor del SDK de Trustless Work.
- * Usa VITE_TRUSTLESS_API_KEY (testnet) o VITE_TRUSTLESS_API_KEY_MAINNET según la red activa.
+ * Las API keys se añaden únicamente en el BFF.
  */
 export function TrustlessWorkProvider({ children }) {
   const { network } = useNetwork()
 
-  const apiKey = network === 'mainnet'
-    ? import.meta.env.VITE_TRUSTLESS_API_KEY_MAINNET || ''
-    : import.meta.env.VITE_TRUSTLESS_API_KEY || ''
-
-  const baseURL = network === 'mainnet' ? mainNet : development
+  const environment = network === 'mainnet' ? 'mainnet' : 'testnet'
+  const baseURL = `/api/trustless/${environment}`
 
   return (
-    <TrustlessWorkConfig baseURL={baseURL} apiKey={apiKey}>
+    <TrustlessWorkConfig baseURL={baseURL} apiKey="">
       {children}
     </TrustlessWorkConfig>
   )
