@@ -33,7 +33,7 @@ export function EscrowModal({ walletAddress, onClose }) {
   }
 
   // ── Estado: éxito ────────────────────────────────────────────────────────
-  if (result?.contractId !== undefined) {
+  if (result?.contractId) {
     return (
       <ModalOverlay onClose={onClose}>
         <div className="modal-success">
