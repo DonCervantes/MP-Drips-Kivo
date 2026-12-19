@@ -36,27 +36,33 @@ export function BuyPage() {
     disconnectFreighter,
   } = useWallet()
 
-  const { createEscrow, loading, error, result } = useEscrowFlow()
+  const { createEscrow, fundEscrow, loading, error, result } = useEscrowFlow()
 
   async function handleBuy() {
     if (!walletAddress) return
-    await createEscrow(
-      {
-        title,
-        description:     desc,
-        milestoneDesc:   desc,
-        serviceProvider: seller,
-        receiver:        seller,
-        disputeResolver: resolver,
-        amount,
-        platformFee:     '1',
-      },
-      walletAddress,
-    )
+    try {
+      const outcome = await createEscrow(
+        {
+          title,
+          description:     desc,
+          milestoneDesc:   desc,
+          serviceProvider: seller,
+          receiver:        seller,
+          disputeResolver: resolver,
+          amount,
+        },
+        walletAddress,
+      )
+
+      if (!outcome?.contractId) return
+      await fundEscrow(outcome.contractId, amount, walletAddress)
+    } catch {
+      return
+    }
   }
 
   /* ── Éxito ── */
-  if (result?.contractId !== undefined) {
+  if (result?.funded && result?.contractId) {
     return (
       <div className="app">
         <BuyNav freighterAddr={freighterAddr} freighterLoading={freighterLoading} connectFreighter={connectFreighter} disconnectFreighter={disconnectFreighter} />

@@ -8,6 +8,7 @@ import {
 } from '@trustless-work/escrow/hooks'
 import { useWallet } from '../context/WalletContext'
 import { useNetwork } from '../context/NetworkContext'
+import { buildEscrowPayload } from '../config/escrow'
 
 const USDC_TESTNET = {
   symbol: 'USDC',
@@ -18,8 +19,6 @@ const USDC_MAINNET = {
   symbol: 'USDC',
   address: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
 }
-
-const KIVO_PLATFORM_ADDRESS = import.meta.env.VITE_KIVO_PLATFORM_ADDRESS || ''
 
 /**
  * Extrae el mensaje de error real de una respuesta Axios 4xx/5xx.
@@ -57,26 +56,12 @@ export function useEscrowFlow() {
         ? crypto.randomUUID()
         : `kivo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
-      const payload = {
-        signer: walletAddress,
+      const payload = buildEscrowPayload(
+        formData,
+        walletAddress,
+        USDC,
         engagementId,
-        title: formData.title,
-        description: formData.description,
-        amount: Number(formData.amount),
-        platformFee: Number(formData.platformFee),
-        roles: {
-          approver:        walletAddress,
-          serviceProvider: formData.serviceProvider,
-          platformAddress: KIVO_PLATFORM_ADDRESS || walletAddress,
-          releaseSigner:   walletAddress,
-          disputeResolver: formData.disputeResolver,
-          receiver:        formData.receiver || formData.serviceProvider,
-        },
-        milestones: [
-          { description: formData.milestoneDesc || formData.description },
-        ],
-        trustline: USDC,
-      }
+      )
 
       const { unsignedTransaction, status } = await deployEscrow(payload, 'single-release')
       if (status === 'FAILED' || !unsignedTransaction)
@@ -86,6 +71,9 @@ export function useEscrowFlow() {
       const txResult      = await sendTransaction(signedXdr)
 
       const contractId = txResult?.contractId || txResult?.data?.contractId || null
+      if (!contractId) {
+        throw new Error('El escrow se creó, pero no se obtuvo el Contract ID.')
+      }
       const outcome = { contractId, status: txResult?.status }
       setResult(outcome)
       return outcome
@@ -101,7 +89,12 @@ export function useEscrowFlow() {
   async function fundEscrow(contractId, amount, walletAddress) {
     setLoading(true)
     setError(null)
+    setResult(null)
     try {
+      if (!contractId) {
+        throw new Error('No se recibió un Contract ID válido para financiar el escrow.')
+      }
+
       const { unsignedTransaction, status } = await fund(
         { contractId, amount: Number(amount), signer: walletAddress },
         'single-release'
@@ -111,7 +104,7 @@ export function useEscrowFlow() {
 
       const { signedXdr } = await signTransaction(unsignedTransaction)
       const txResult      = await sendTransaction(signedXdr)
-      setResult({ funded: true, status: txResult?.status })
+      setResult({ contractId, funded: true, status: txResult?.status })
     } catch (err) {
       const msg = extractError(err, 'Error al financiar el escrow.')
       setError(msg)

@@ -20,7 +20,6 @@ export function EscrowModal({ walletAddress, onClose }) {
     receiver:        '',
     disputeResolver: '',
     amount:          '',
-    platformFee:     '1',
   })
 
   function handleChange(ev) {
@@ -33,7 +32,7 @@ export function EscrowModal({ walletAddress, onClose }) {
   }
 
   // ── Estado: éxito ────────────────────────────────────────────────────────
-  if (result?.contractId !== undefined) {
+  if (result?.contractId) {
     return (
       <ModalOverlay onClose={onClose}>
         <div className="modal-success">
