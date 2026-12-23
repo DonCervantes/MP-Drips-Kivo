@@ -21,6 +21,7 @@ export function EscrowModal({ walletAddress, onClose }) {
     disputeResolver: '',
     amount:          '',
     platformFee:     '1',
+    inspectionDays: '7',
   })
 
   function handleChange(ev) {
@@ -156,6 +157,20 @@ export function EscrowModal({ walletAddress, onClose }) {
               value={form.disputeResolver}
               onChange={handleChange}
               required
+            />
+          </Field>
+
+          {/* Ventana de inspección (#153) */}
+          <Field label={e.fieldInspection} hint={e.fieldInspectionHint}>
+            <input
+              type="number"
+              name="inspectionDays"
+              min="1"
+              max="30"
+              step="1"
+              placeholder={e.fieldInspectionPlaceholder}
+              value={form.inspectionDays}
+              onChange={handleChange}
             />
           </Field>
         </div>

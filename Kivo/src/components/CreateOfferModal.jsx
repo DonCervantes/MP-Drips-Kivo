@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useWallet } from '../context/WalletContext'
 import { useLanguage } from '../context/LanguageContext'
+import { normalizeInspectionDays } from '../lib/inspectionWindow'
 
 function shortenAddress(addr) {
   if (!addr) return ''
@@ -18,6 +19,7 @@ export function CreateOfferModal({ onClose }) {
     desc:     '',
     amount:   '',
     resolver: '',
+    inspection: '7',
   })
 
   const [offerUrl, setOfferUrl] = useState(null)
@@ -37,6 +39,7 @@ export function CreateOfferModal({ onClose }) {
     url.searchParams.set('lang',   lang)
     if (form.desc)     url.searchParams.set('desc',     form.desc)
     if (form.resolver) url.searchParams.set('resolver', form.resolver)
+    if (form.inspection) url.searchParams.set('inspection', normalizeInspectionDays(form.inspection))
     setOfferUrl(url.toString())
     setCopied(false)
   }
@@ -191,12 +194,30 @@ export function CreateOfferModal({ onClose }) {
               onChange={handleChange}
             />
           </div>
+
+          {/* Ventana de inspección configurable por oferta (#153) */}
+          <div className="form-field">
+            <label className="form-label">
+              {o.fieldInspection} <span className="form-hint"> {o.fieldInspectionHint}</span>
+            </label>
+            <input
+              type="number"
+              name="inspection"
+              min="1"
+              max="30"
+              step="1"
+              placeholder={o.fieldInspectionPlaceholder}
+              value={form.inspection}
+              onChange={handleChange}
+            />
+          </div>
         </div>
 
         <div className="modal-flow-info">
           <div className="flow-step"><span className="flow-n">1</span> {o.step1}</div>
           <div className="flow-step"><span className="flow-n">2</span> {o.step2}</div>
           <div className="flow-step"><span className="flow-n">3</span> {o.step3}</div>
+          <div className="flow-step"><span className="flow-n">⏱</span> {o.inspectionStep}</div>
         </div>
 
         <div className="modal-actions">

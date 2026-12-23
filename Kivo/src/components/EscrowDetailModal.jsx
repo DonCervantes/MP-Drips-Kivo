@@ -1,6 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useEscrowFlow } from '../hooks/useEscrowFlow'
 import { useLanguage } from '../context/LanguageContext'
+import {
+  formatCountdown,
+  getInspectionActions,
+  parseInspectionDays,
+} from '../lib/inspectionWindow'
 
 const ROLES_KEYS = ['approver', 'serviceProvider', 'releaseSigner', 'disputeResolver', 'receiver', 'platformAddress']
 
@@ -23,41 +28,17 @@ function getStatusKey(escrow) {
   return 'active'
 }
 
+
 /**
- * Flujo single-release:
- *   1. Fondear   (approver,      balance === 0)
- *   2. Aprobar   (approver,      balance > 0 y hito sin aprobar)
- *   3. Liberar   (releaseSigner, balance > 0 y todos los hitos aprobados)
+ * #153 — Las acciones (fondear / marcar entregado / aprobar / liberar) vienen
+ * de la política de la ventana de inspección en src/lib/inspectionWindow.js,
+ * cubierta por tests: el comprador aprueba, el vendedor marca la entrega y el
+ * keeper de la plataforma solo interviene cuando la ventana vence sin disputa.
  */
-function getActions(escrow, walletAddress) {
-  const flags        = escrow?.flags ?? {}
-  const roles        = escrow?.roles ?? {}
-  const balance      = Number(escrow?.balance ?? 0)
-  const totalAmount  = Number(escrow?.amount ?? 0)
-  const addr         = walletAddress?.toLowerCase() ?? ''
-  const milestones   = escrow?.milestones ?? []
-  const allApproved  = milestones.length > 0 && milestones.every(m => m.approved)
-  const fullyFunded  = totalAmount > 0 && balance >= totalAmount
-
-  if (flags.released || flags.resolved) return []
-
-  const actions = []
-
-  if (!fullyFunded && roles.approver?.toLowerCase() === addr)
-    actions.push('fund')
-
-  if (fullyFunded && !allApproved && roles.approver?.toLowerCase() === addr)
-    actions.push('approve')
-
-  if (fullyFunded && allApproved && roles.releaseSigner?.toLowerCase() === addr)
-    actions.push('release')
-
-  return actions
-}
 
 /* ── Componente principal ───────────────────────────────────────────── */
 export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone }) {
-  const { fundEscrow, approveMilestone, releaseFunds, loading, error } = useEscrowFlow()
+  const { fundEscrow, approveMilestone, releaseFunds, markDelivered, loading, error } = useEscrowFlow()
   const { t } = useLanguage()
   const d = t.detail
 
@@ -66,15 +47,28 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
   const remaining      = Math.max(0, totalAmount - currentBalance)
   const [fundAmount, setFundAmount] = useState(String(remaining || totalAmount || ''))
   const [actionDone, setActionDone] = useState(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  // El countdown de la ventana de inspección se recalcula cada minuto.
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
 
   const statusKey   = getStatusKey(escrow)
   const statusEntry = d.statusLabels?.[statusKey] ?? { label: statusKey, color: 'status-active' }
-  const actions     = getActions(escrow, walletAddress)
+
+  const inspectionDays = parseInspectionDays(escrow?.description)
+  const { actions, inspection, releaseBlockedBy } = getInspectionActions(escrow, walletAddress, nowMs)
+  const countdownText = inspection.phase === 'inspection'
+    ? formatCountdown(inspection.remainingMs)
+    : null
 
   const actionLabels = {
-    funded:   d.successFunded,
-    approved: d.successApproved,
-    released: d.successReleased,
+    funded:    d.successFunded,
+    approved:  d.successApproved,
+    released:  d.successReleased,
+    delivered: d.successDelivered,
   }
 
   async function handleFund() {
@@ -92,6 +86,12 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
   async function handleRelease() {
     await releaseFunds(escrow.contractId, walletAddress)
     setActionDone('released')
+    onActionDone?.()
+  }
+
+  async function handleDelivered() {
+    await markDelivered(escrow.contractId, 0, escrow.roles?.serviceProvider)
+    setActionDone('delivered')
     onActionDone?.()
   }
 
@@ -132,6 +132,37 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
         {escrow.description && (
           <p className="detail-desc">{escrow.description}</p>
         )}
+
+        {/* ── Ventana de inspección (#153) ── */}
+        <div className="detail-section">
+          <span className="detail-section-label">{d.inspectionTitle}</span>
+          <div className="modal-flow-info" style={{ marginTop: 0 }}>
+            {inspection.phase === 'awaiting-delivery' && (
+              <div className="flow-step">
+                <span className="flow-n">⏳</span>
+                {d.inspectionWaitingDelivery}
+              </div>
+            )}
+            {inspection.phase === 'inspection' && countdownText && (
+              <div className="flow-step">
+                <span className="flow-n">⏱</span>
+                {d.inspectionCountdownPre} <strong>{countdownText}</strong> · {inspectionDays} {d.inspectionDaysWord}
+              </div>
+            )}
+            {inspection.phase === 'expired' && !escrow.flags?.disputed && !escrow.flags?.released && (
+              <div className="flow-step">
+                <span className="flow-n">✓</span>
+                {d.inspectionExpired}
+              </div>
+            )}
+            {escrow.flags?.disputed && (
+              <div className="flow-step">
+                <span className="flow-n">⚖</span>
+                {d.inspectionDisputed}
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* ── Roles ── */}
         <div className="detail-section">
@@ -251,6 +282,24 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
               </div>
             )}
 
+            {/* Paso 2: Marcar entregado (vendedor) — arranca el countdown */}
+            {actions.includes('deliver') && (
+              <div className="action-block">
+                <div className="action-step-header">
+                  <span className="action-step-num">2</span>
+                  <span className="detail-section-label">{d.deliverTitle}</span>
+                </div>
+                <p className="action-warn">{d.deliverWarn}</p>
+                <button
+                  className="btn-action-approve"
+                  onClick={handleDelivered}
+                  disabled={loading}
+                >
+                  {loading ? <><span className="spinner" /> {d.signing}</> : d.deliverBtn}
+                </button>
+              </div>
+            )}
+
             {/* Paso 2: Aprobar hito */}
             {actions.includes('approve') && (
               <div className="action-block">
@@ -287,6 +336,14 @@ export function EscrowDetailModal({ escrow, walletAddress, onClose, onActionDone
               </div>
             )}
 
+          </div>
+        )}
+
+        {/* ── Ventana vencida sin aprobación: el vendedor ve el motivo ── */}
+        {releaseBlockedBy === 'needs-approval' && (
+          <div className="action-success">
+            <span className="action-success-icon">⏱</span>
+            {d.inspectionExpiredSeller}
           </div>
         )}
 

@@ -22,3 +22,5 @@ jobs:
         working-directory: Kivo
       - run: npm run build
         working-directory: Kivo
+      - run: npm test
+        working-directory: Kivo

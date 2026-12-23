@@ -115,6 +115,9 @@ export const translations = {
       cancel: 'Cancelar',
       processing: 'Procesando…',
       create: 'Crear Escrow',
+      fieldInspection: 'Ventana de inspección (días)',
+      fieldInspectionHint: 'por defecto 7 días',
+      fieldInspectionPlaceholder: '7',
     },
 
     // Ramp
@@ -205,6 +208,17 @@ export const translations = {
       successFunded: 'Escrow fondeado correctamente.',
       successApproved: 'Hito aprobado. Ya puedes liberar los fondos.',
       successReleased: 'Fondos liberados al vendedor.',
+      successDelivered: 'Entrega marcada. La ventana de inspección comenzó.',
+      inspectionTitle: 'Ventana de inspección',
+      inspectionWaitingDelivery: 'Esperando que el vendedor marque la entrega.',
+      inspectionCountdownPre: 'Liberación automática en',
+      inspectionDaysWord: 'días de inspección',
+      inspectionExpired: 'Ventana vencida sin disputa: los fondos pueden liberarse.',
+      inspectionDisputed: 'Ventana pausada: el escrow está en disputa.',
+      inspectionExpiredSeller: 'Tu ventana de inspección venció sin disputa. El comprador (o el keeper de Kivo) puede liberar los fondos.',
+      deliverTitle: 'Marcar Entregado',
+      deliverWarn: 'Confirma que entregaste el bien o servicio. Desde ese momento arranca el countdown de inspección para ambas partes.',
+      deliverBtn: 'Marcar Entregado ✓',
       roles: {
         approver:        { label: 'Comprador',  desc: 'Aprueba y libera los fondos' },
         serviceProvider: { label: 'Vendedor',   desc: 'Entrega el bien o servicio' },
@@ -256,6 +270,10 @@ export const translations = {
       newOffer: 'Nueva oferta',
       copyLink: 'Copiar enlace',
       copied: '¡Copiado!',
+      fieldInspection: 'Ventana de inspección (días)',
+      fieldInspectionHint: 'días para que el comprador reclame antes de liberar',
+      fieldInspectionPlaceholder: '7',
+      inspectionStep: 'Si el comprador no abre disputa en la ventana, los fondos se liberan al vencer',
     },
 
     buy: {
@@ -272,6 +290,7 @@ export const translations = {
       successStep1: 'Escrow desplegado en Stellar',
       successStep2: 'Financia el escrow con',
       successStep3: 'Aprueba cuando el vendedor entregue',
+      successStepInspection: 'Si no abres disputa en la ventana de inspección, los fondos se liberan al vencer',
     },
   },
 
@@ -381,6 +400,9 @@ export const translations = {
       cancel: 'Cancel',
       processing: 'Processing…',
       create: 'Create Escrow',
+      fieldInspection: 'Inspection window (days)',
+      fieldInspectionHint: 'defaults to 7 days',
+      fieldInspectionPlaceholder: '7',
     },
 
     ramp: {
@@ -467,6 +489,17 @@ export const translations = {
       successFunded: 'Escrow funded successfully.',
       successApproved: 'Milestone approved. You can now release the funds.',
       successReleased: 'Funds released to the seller.',
+      successDelivered: 'Delivery marked. The inspection window has started.',
+      inspectionTitle: 'Inspection window',
+      inspectionWaitingDelivery: 'Waiting for the seller to mark delivery.',
+      inspectionCountdownPre: 'Automatic release in',
+      inspectionDaysWord: 'inspection days',
+      inspectionExpired: 'Window expired without dispute: funds can be released.',
+      inspectionDisputed: 'Window paused: the escrow is in dispute.',
+      inspectionExpiredSeller: 'Your inspection window expired without a dispute. The buyer (or the Kivo keeper) can release the funds.',
+      deliverTitle: 'Mark Delivered',
+      deliverWarn: 'Confirm you delivered the good or service. The inspection countdown starts for both parties at that moment.',
+      deliverBtn: 'Mark Delivered ✓',
       roles: {
         approver:        { label: 'Buyer',       desc: 'Approves and releases funds' },
         serviceProvider: { label: 'Seller',      desc: 'Delivers the good or service' },
@@ -518,6 +551,10 @@ export const translations = {
       newOffer: 'New offer',
       copyLink: 'Copy link',
       copied: 'Copied!',
+      fieldInspection: 'Inspection window (days)',
+      fieldInspectionHint: 'days for the buyer to claim before release',
+      fieldInspectionPlaceholder: '7',
+      inspectionStep: 'If the buyer does not open a dispute within the window, funds are released when it expires',
     },
 
     buy: {
@@ -534,6 +571,7 @@ export const translations = {
       successStep1: 'Escrow deployed on Stellar',
       successStep2: 'Fund the escrow with',
       successStep3: 'Approve when the seller delivers',
+      successStepInspection: 'If you do not open a dispute within the inspection window, funds are released when it expires',
     },
   },
 
@@ -643,6 +681,9 @@ export const translations = {
       cancel: 'Cancelar',
       processing: 'Processando…',
       create: 'Criar Escrow',
+      fieldInspection: 'Ventana de inspección (días)',
+      fieldInspectionHint: 'por defecto 7 días',
+      fieldInspectionPlaceholder: '7',
     },
 
     ramp: {
@@ -729,6 +770,17 @@ export const translations = {
       successFunded: 'Escrow financiado com sucesso.',
       successApproved: 'Marco aprovado. Você já pode liberar os fundos.',
       successReleased: 'Fundos liberados para o vendedor.',
+      successDelivered: 'Entrega marcada. A janela de inspeção começou.',
+      inspectionTitle: 'Janela de inspeção',
+      inspectionWaitingDelivery: 'Aguardando o vendedor marcar a entrega.',
+      inspectionCountdownPre: 'Liberação automática em',
+      inspectionDaysWord: 'dias de inspeção',
+      inspectionExpired: 'Janela expirada sem disputa: os fundos podem ser liberados.',
+      inspectionDisputed: 'Janela pausada: o escrow está em disputa.',
+      inspectionExpiredSeller: 'Sua janela de inspeção expirou sem disputa. O comprador (ou o keeper do Kivo) pode liberar os fundos.',
+      deliverTitle: 'Marcar Entregue',
+      deliverWarn: 'Confirme que você entregou o bem ou serviço. A partir desse momento o countdown de inspeção começa para ambas as partes.',
+      deliverBtn: 'Marcar Entregue ✓',
       roles: {
         approver:        { label: 'Comprador',  desc: 'Aprova e libera os fundos' },
         serviceProvider: { label: 'Vendedor',   desc: 'Entrega o bem ou serviço' },
@@ -780,6 +832,10 @@ export const translations = {
       newOffer: 'Nova oferta',
       copyLink: 'Copiar link',
       copied: 'Copiado!',
+      fieldInspection: 'Janela de inspeção (dias)',
+      fieldInspectionHint: 'dias para o comprador reclamar antes da liberação',
+      fieldInspectionPlaceholder: '7',
+      inspectionStep: 'Se o comprador não abrir disputa na janela, os fundos são liberados ao expirar',
     },
 
     buy: {
@@ -796,6 +852,7 @@ export const translations = {
       successStep1: 'Escrow implantado na Stellar',
       successStep2: 'Financie o escrow com',
       successStep3: 'Aprove quando o vendedor entregar',
+      successStepInspection: 'Se você não abrir disputa na janela de inspeção, os fundos são liberados ao expirar',
     },
   },
 }
